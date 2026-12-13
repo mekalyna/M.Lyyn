@@ -1223,7 +1223,7 @@
       const img = (cat === "yearly" || cat === "monthly")
         ? planners[0].image
         : planners[2].image;
-      planners.push({
+      const newPlannerObj = {
         id,
         category: cat,
         price,
@@ -1231,12 +1231,19 @@
         title: { en: document.getElementById("newTitleEn").value.trim(), ar: document.getElementById("newTitleAr").value.trim() },
         subtitle: { en: document.getElementById("newSubEn").value.trim(), ar: document.getElementById("newSubAr").value.trim() },
         desc: { en: document.getElementById("newDescEn").value.trim(), ar: document.getElementById("newDescAr").value.trim() },
+        driveUrl: document.getElementById("newDriveLink").value.trim() || "",
         samples: [
           { title: { en: "Page 1: Overview", ar: "صفحة 1: نظرة عامة" }, desc: { en: "Clean warm layout.", ar: "تصميم دافئ ومنظم." } },
           { title: { en: "Page 2: Planning Grid", ar: "صفحة 2: جدول التخطيط" }, desc: { en: "Structured sections.", ar: "أقسام مرتبة." } },
           { title: { en: "Page 3: Notes & Review", ar: "صفحة 3: ملاحظات ومراجعة" }, desc: { en: "Reflection space.", ar: "مساحة للمراجعة." } }
         ]
-      });
+      };
+      planners.push(newPlannerObj);
+      fetch("/.netlify/functions/store-api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save_planner", pin: OWNER_PIN, planner: newPlannerObj })
+      }).catch(() => {});
       state.reviews[id] = [];
       savePlanners();
       saveReviews();
@@ -1271,6 +1278,11 @@
         if (input && p) {
           p.price = Math.max(100, Number(input.value) || p.price);
           savePlanners();
+          fetch("/.netlify/functions/store-api", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "save_planner", pin: OWNER_PIN, planner: p })
+          }).catch(() => {});
           renderProducts();
           renderCart();
           showToast(state.lang === "ar" ? "تم تحديث السعر" : "Price updated!");
@@ -1323,13 +1335,19 @@
       const rating = Number(document.getElementById("reviewRating").value);
       if (!author || !text || !state.activeReviewsPlannerId) return;
       if (!state.reviews[state.activeReviewsPlannerId]) state.reviews[state.activeReviewsPlannerId] = [];
-      state.reviews[state.activeReviewsPlannerId].unshift({
+      const newRev = {
         id: "r_" + Date.now(),
         author,
         rating,
         text
-      });
+      };
+      state.reviews[state.activeReviewsPlannerId].unshift(newRev);
       saveReviews();
+      fetch("/.netlify/functions/store-api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "add_review", review: { ...newRev, planner_id: state.activeReviewsPlannerId } })
+      }).catch(() => {});
       document.getElementById("reviewText").value = "";
       renderReviewsList();
       renderProducts();
@@ -1341,6 +1359,11 @@
       const rid = delBtn.getAttribute("data-delete-review");
       state.reviews[state.activeReviewsPlannerId] = state.reviews[state.activeReviewsPlannerId].filter((r) => r.id !== rid);
       saveReviews();
+      fetch("/.netlify/functions/store-api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete_review", pin: OWNER_PIN, id: rid })
+      }).catch(() => {});
       renderReviewsList();
       renderProducts();
       showToast(state.lang === "ar" ? "تم حذف التعليق" : "Comment deleted");
@@ -1531,6 +1554,29 @@
     updateAuthUI();
     updateCartBadge();
     lucide.createIcons();
+
+    (async function syncFromSupabase() {
+      try {
+        const res = await fetch("/.netlify/functions/store-api");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.planners) && data.planners.length > 0) {
+          const byId = new Map(planners.map((p) => [p.id, p]));
+          data.planners.forEach((p) => byId.set(p.id, p));
+          planners.length = 0;
+          byId.forEach((p) => planners.push(p));
+        }
+        if (data.ok && Array.isArray(data.reviews) && data.reviews.length > 0) {
+          data.reviews.forEach((r) => {
+            if (!state.reviews[r.planner_id]) state.reviews[r.planner_id] = [];
+            if (!state.reviews[r.planner_id].some((x) => x.id === r.id)) {
+              state.reviews[r.planner_id].unshift({ id: r.id, author: r.author, rating: r.rating, text: r.text });
+            }
+          });
+        }
+        renderProducts();
+      } catch (e) {}
+    })();
   </script>
 </body>
 </html>
