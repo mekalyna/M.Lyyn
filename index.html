@@ -328,16 +328,17 @@
     </div>
   </div>
 
-  <!-- Add Planner Modal (Owner Only) -->
+  <!-- Add / Edit Planner Modal (Owner Only) -->
   <div id="addPlannerModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-lg rounded-3xl border card-surface shadow-2xl p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="font-hand text-2xl sm:text-3xl font-bold" data-i18n="addPlannerTitle">Add New Planner</h3>
+        <h3 id="plannerModalHeading" class="font-hand text-2xl sm:text-3xl font-bold" data-i18n="addPlannerTitle">Add New Planner</h3>
         <button id="closeAddPlannerBtn" type="button" class="p-2 rounded-xl border card-surface">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <form id="addPlannerForm" class="space-y-3">
+        <input id="editPlannerId" type="hidden" value="" />
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold mb-1">Category</label>
@@ -360,6 +361,16 @@
         <textarea id="newDescEn" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="Description (English)"></textarea>
         <textarea id="newDescAr" rows="2" required dir="rtl" class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="الوصف (بالعربية)"></textarea>
         <input id="newDriveLink" type="url" class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="Google Drive PDF Link (optional)" />
+
+        <div class="p-3.5 rounded-2xl secondary-surface border space-y-2.5">
+          <label class="block text-xs font-bold">Sample Preview Image (Upload from Canva/Device)</label>
+          <input id="newSampleImgInput" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-[#EDE2D5] dark:file:bg-[#362C26] cursor-pointer" />
+          <input id="newSample1Title" type="text" class="w-full px-3 py-2 rounded-xl border card-surface text-xs" placeholder="Sample Page 1 Title (optional)" />
+          <input id="newSample1Desc" type="text" class="w-full px-3 py-2 rounded-xl border card-surface text-xs" placeholder="Sample Page 1 Description (optional)" />
+          <input id="newSample2Title" type="text" class="w-full px-3 py-2 rounded-xl border card-surface text-xs" placeholder="Sample Page 2 Title (optional)" />
+          <input id="newSample3Title" type="text" class="w-full px-3 py-2 rounded-xl border card-surface text-xs" placeholder="Sample Page 3 Title (optional)" />
+        </div>
+
         <button type="submit" class="w-full py-3 rounded-xl accent-bg font-bold text-base" data-i18n="savePlannerBtn">Save Planner</button>
       </form>
     </div>
@@ -969,9 +980,15 @@
               </div>
 
               ${state.ownerMode ? `
-                <div class="p-3 rounded-xl secondary-surface border flex items-center gap-2">
-                  <input type="number" min="100" step="50" value="${p.price}" data-price-input="${p.id}" class="w-28 px-3 py-1.5 rounded-lg border card-surface text-sm font-bold" />
-                  <button type="button" data-action="save-price" data-id="${p.id}" class="px-3 py-1.5 rounded-lg bg-[#5F6F52] text-white text-xs font-bold hover:opacity-90">${t("savePrice")}</button>
+                <div class="p-3 rounded-xl secondary-surface border flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <input type="number" min="100" step="50" value="${p.price}" data-price-input="${p.id}" class="w-24 px-2.5 py-1.5 rounded-lg border card-surface text-sm font-bold" />
+                    <button type="button" data-action="save-price" data-id="${p.id}" class="px-2.5 py-1.5 rounded-lg bg-[#5F6F52] text-white text-xs font-bold hover:opacity-90">${t("savePrice")}</button>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="edit-planner" data-id="${p.id}" class="px-2.5 py-1.5 rounded-lg border card-surface text-xs font-bold hover:opacity-85">${state.lang === "ar" ? "تعديل" : "Edit"}</button>
+                    <button type="button" data-action="delete-planner" data-id="${p.id}" class="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700">${state.lang === "ar" ? "حذف" : "Delete"}</button>
+                  </div>
                 </div>
               ` : ""}
 
@@ -1209,7 +1226,39 @@
       showToast(state.lang === "ar" ? "تم قفل وضع المالك" : "Owner Mode locked");
     });
 
+    let pendingSampleImageDataUrl = "";
+    function compressImageFile(file, maxW = 900) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.78));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("newSampleImgInput").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) { pendingSampleImageDataUrl = ""; return; }
+      pendingSampleImageDataUrl = await compressImageFile(f);
+      showToast(state.lang === "ar" ? "تم تجهيز صورة المعاينة" : "Sample image ready!");
+    });
+
     document.getElementById("openAddPlannerBtn").addEventListener("click", () => {
+      document.getElementById("editPlannerId").value = "";
+      document.getElementById("plannerModalHeading").textContent = t("addPlannerTitle");
+      document.getElementById("addPlannerForm").reset();
+      pendingSampleImageDataUrl = "";
       document.getElementById("addPlannerModal").classList.remove("hidden");
     });
     document.getElementById("closeAddPlannerBtn").addEventListener("click", () => {
@@ -1217,13 +1266,20 @@
     });
     document.getElementById("addPlannerForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      const editId = document.getElementById("editPlannerId").value.trim();
+      const existing = editId ? planners.find((x) => x.id === editId) : null;
       const cat = document.getElementById("newPlannerCat").value;
       const price = Math.max(100, Number(document.getElementById("newPlannerPrice").value) || 1000);
-      const id = cat + "_" + Date.now();
-      const img = (cat === "yearly" || cat === "monthly")
-        ? planners[0].image
-        : planners[2].image;
-      const newPlannerObj = {
+      const id = existing ? existing.id : (cat + "_" + Date.now());
+      const fallbackImg = (planners[0] && planners[0].image) || "";
+      const img = pendingSampleImageDataUrl || (existing ? existing.image : fallbackImg);
+
+      const s1Title = document.getElementById("newSample1Title").value.trim();
+      const s1Desc = document.getElementById("newSample1Desc").value.trim();
+      const s2Title = document.getElementById("newSample2Title").value.trim();
+      const s3Title = document.getElementById("newSample3Title").value.trim();
+
+      const plannerObj = {
         id,
         category: cat,
         price,
@@ -1233,24 +1289,42 @@
         desc: { en: document.getElementById("newDescEn").value.trim(), ar: document.getElementById("newDescAr").value.trim() },
         driveUrl: document.getElementById("newDriveLink").value.trim() || "",
         samples: [
-          { title: { en: "Page 1: Overview", ar: "صفحة 1: نظرة عامة" }, desc: { en: "Clean warm layout.", ar: "تصميم دافئ ومنظم." } },
-          { title: { en: "Page 2: Planning Grid", ar: "صفحة 2: جدول التخطيط" }, desc: { en: "Structured sections.", ar: "أقسام مرتبة." } },
-          { title: { en: "Page 3: Notes & Review", ar: "صفحة 3: ملاحظات ومراجعة" }, desc: { en: "Reflection space.", ar: "مساحة للمراجعة." } }
+          {
+            title: { en: s1Title || (existing?.samples?.[0]?.title?.en || "Page 1: Overview"), ar: s1Title || (existing?.samples?.[0]?.title?.ar || "صفحة 1: نظرة عامة") },
+            desc: { en: s1Desc || (existing?.samples?.[0]?.desc?.en || "Clean warm layout."), ar: s1Desc || (existing?.samples?.[0]?.desc?.ar || "تصميم دافئ ومنظم.") }
+          },
+          {
+            title: { en: s2Title || (existing?.samples?.[1]?.title?.en || "Page 2: Planning Grid"), ar: s2Title || (existing?.samples?.[1]?.title?.ar || "صفحة 2: جدول التخطيط") },
+            desc: { en: existing?.samples?.[1]?.desc?.en || "Structured sections.", ar: existing?.samples?.[1]?.desc?.ar || "أقسام مرتبة." }
+          },
+          {
+            title: { en: s3Title || (existing?.samples?.[2]?.title?.en || "Page 3: Notes & Review"), ar: s3Title || (existing?.samples?.[2]?.title?.ar || "صفحة 3: ملاحظات ومراجعة") },
+            desc: { en: existing?.samples?.[2]?.desc?.en || "Reflection space.", ar: existing?.samples?.[2]?.desc?.ar || "مساحة للمراجعة." }
+          }
         ]
       };
-      planners.push(newPlannerObj);
+
+      if (existing) {
+        const idx = planners.findIndex((x) => x.id === id);
+        if (idx !== -1) planners[idx] = plannerObj;
+      } else {
+        planners.push(plannerObj);
+        state.reviews[id] = [];
+      }
+
       fetch("/.netlify/functions/store-api", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "save_planner", pin: OWNER_PIN, planner: newPlannerObj })
+        body: JSON.stringify({ action: "save_planner", pin: OWNER_PIN, planner: plannerObj })
       }).catch(() => {});
-      state.reviews[id] = [];
+
       savePlanners();
       saveReviews();
+      pendingSampleImageDataUrl = "";
       document.getElementById("addPlannerForm").reset();
       document.getElementById("addPlannerModal").classList.add("hidden");
       renderProducts();
-      showToast(state.lang === "ar" ? "تمت إضافة المخطط الجديد!" : "New planner added!");
+      showToast(existing ? (state.lang === "ar" ? "تم تحديث المخطط!" : "Planner updated!") : (state.lang === "ar" ? "تمت إضافة المخطط الجديد!" : "New planner added!"));
     });
 
     document.getElementById("filterTabs").addEventListener("click", (e) => {
@@ -1287,6 +1361,42 @@
           renderCart();
           showToast(state.lang === "ar" ? "تم تحديث السعر" : "Price updated!");
         }
+      }
+      if (action === "edit-planner" && state.ownerMode) {
+        const p = planners.find((x) => x.id === id);
+        if (!p) return;
+        document.getElementById("editPlannerId").value = p.id;
+        document.getElementById("plannerModalHeading").textContent = state.lang === "ar" ? "تعديل المخطط" : "Edit Planner";
+        document.getElementById("newPlannerCat").value = p.category;
+        document.getElementById("newPlannerPrice").value = p.price;
+        document.getElementById("newTitleEn").value = p.title.en || "";
+        document.getElementById("newTitleAr").value = p.title.ar || "";
+        document.getElementById("newSubEn").value = p.subtitle.en || "";
+        document.getElementById("newSubAr").value = p.subtitle.ar || "";
+        document.getElementById("newDescEn").value = p.desc.en || "";
+        document.getElementById("newDescAr").value = p.desc.ar || "";
+        document.getElementById("newDriveLink").value = p.driveUrl || "";
+        document.getElementById("newSample1Title").value = p.samples?.[0]?.title?.en || "";
+        document.getElementById("newSample1Desc").value = p.samples?.[0]?.desc?.en || "";
+        document.getElementById("newSample2Title").value = p.samples?.[1]?.title?.en || "";
+        document.getElementById("newSample3Title").value = p.samples?.[2]?.title?.en || "";
+        pendingSampleImageDataUrl = "";
+        document.getElementById("addPlannerModal").classList.remove("hidden");
+      }
+      if (action === "delete-planner" && state.ownerMode) {
+        const idx = planners.findIndex((x) => x.id === id);
+        if (idx !== -1) planners.splice(idx, 1);
+        state.cart = state.cart.filter((x) => x !== id);
+        savePlanners();
+        updateCartBadge();
+        renderProducts();
+        renderCart();
+        fetch("/.netlify/functions/store-api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete_planner", pin: OWNER_PIN, id })
+        }).catch(() => {});
+        showToast(state.lang === "ar" ? "تم حذف المخطط" : "Planner deleted!");
       }
     });
 
@@ -1562,7 +1672,10 @@
         const data = await res.json();
         if (data.ok && Array.isArray(data.planners) && data.planners.length > 0) {
           const byId = new Map(planners.map((p) => [p.id, p]));
-          data.planners.forEach((p) => byId.set(p.id, p));
+          data.planners.forEach((p) => {
+            if (p && p.deleted) byId.delete(p.id);
+            else if (p && p.id) byId.set(p.id, p);
+          });
           planners.length = 0;
           byId.forEach((p) => planners.push(p));
         }
