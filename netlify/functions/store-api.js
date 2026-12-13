@@ -64,6 +64,15 @@ exports.handler = async (event) => {
         return { statusCode: res.ok ? 200 : 500, body: JSON.stringify({ ok: res.ok }) };
       }
 
+      if (body.action === "delete_planner" && body.id) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/planners?on_conflict=id`, {
+          method: "POST",
+          headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({ id: String(body.id), data: { id: String(body.id), deleted: true } })
+        });
+        return { statusCode: res.ok ? 200 : 500, body: JSON.stringify({ ok: res.ok }) };
+      }
+
       if (body.action === "delete_review" && body.id) {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/reviews?id=eq.${encodeURIComponent(body.id)}`, {
           method: "DELETE",
