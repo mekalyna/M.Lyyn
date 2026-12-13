@@ -96,7 +96,6 @@
     }
 
     .protected-sample img {
-      pointer-events: none;
       -webkit-user-drag: none;
     }
 
@@ -381,6 +380,55 @@
   </div>
 
   <!-- Sample Preview Modal (With Screenshot Deterrents) -->
+  <!-- Planner Details Modal (Full Cover + Clear Description & Price) -->
+  <div id="plannerDetailModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-2xl rounded-3xl border card-surface shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-5 py-4 border-b flex items-center justify-between gap-3" style="border-color: var(--border);">
+        <h3 id="detailTitle" class="font-hand text-2xl sm:text-3xl font-bold">Planner</h3>
+        <button id="closeDetailBtn" type="button" class="p-2 rounded-xl border card-surface hover:opacity-80">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div class="rounded-2xl secondary-surface border p-2 sm:p-3 flex items-center justify-center">
+          <img id="detailImg" src="" alt="Planner Cover" class="w-auto h-auto max-w-full max-h-[65vh] object-contain rounded-xl mx-auto" />
+        </div>
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p id="detailSubtitle" class="text-lg sm:text-xl font-bold accent-text"></p>
+            <span id="detailPrice" class="px-4 py-1.5 rounded-full text-base font-extrabold secondary-surface border"></span>
+          </div>
+          <p id="detailDesc" class="text-base sm:text-lg text-muted leading-relaxed"></p>
+        </div>
+        <div class="flex flex-wrap gap-2.5 pt-2">
+          <button id="detailSampleBtn" type="button" class="flex-1 min-w-[140px] py-3 px-4 rounded-xl border card-surface font-bold text-base flex items-center justify-center gap-2 hover:opacity-85">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+            <span data-i18n="previewSample">Preview Sample</span>
+          </button>
+          <button id="detailReviewsBtn" type="button" class="py-3 px-4 rounded-xl border card-surface font-bold text-base flex items-center justify-center gap-2 hover:opacity-85">
+            <i data-lucide="message-square" class="w-4 h-4 sage-text"></i>
+            <span data-i18n="feedbackBtn">Feedback</span>
+          </button>
+          <button id="detailBuyBtn" type="button" class="w-full py-3.5 px-4 rounded-xl accent-bg font-bold text-base sm:text-lg flex items-center justify-center gap-2 shadow-sm">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            <span id="detailBuyLabel">Add to Cart</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Protected Sample Zoom Modal -->
+  <div id="sampleZoomModal" class="fixed inset-0 z-[60] hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6">
+    <button id="closeZoomBtn" type="button" class="fixed top-4 right-4 z-[70] p-2.5 rounded-xl bg-white/90 text-[#2C221E] font-bold shadow-lg">
+      <i data-lucide="x" class="w-6 h-6"></i>
+    </button>
+    <div id="zoomProtectedBox" class="protected-sample max-w-[96vw] max-h-[92vh] w-auto flex items-center justify-center rounded-2xl">
+      <div id="zoomWatermark" class="watermark-grid"></div>
+      <img id="sampleZoomImg" src="" alt="Full Size Sample" class="relative z-10 w-auto h-auto max-w-[94vw] max-h-[88vh] object-contain rounded-xl" />
+    </div>
+  </div>
+
   <div id="sampleModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
     <div class="w-full max-w-2xl rounded-3xl border card-surface shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
       <div class="px-5 py-4 border-b flex items-center justify-between gap-3" style="border-color: var(--border);">
@@ -401,7 +449,7 @@
         <div id="protectedBox" class="protected-sample rounded-2xl border secondary-surface p-3 sm:p-5 select-none">
           <div id="watermarkOverlay" class="watermark-grid"></div>
           <div id="sampleContent" class="relative z-10 space-y-3">
-            <img id="sampleImg" src="" alt="Protected Planner Sample" class="w-full h-auto rounded-xl object-cover aspect-[4/3]" />
+            <img id="sampleImg" src="" alt="Protected Planner Sample" class="w-auto h-auto max-w-full max-h-[65vh] rounded-xl object-contain mx-auto cursor-zoom-in" />
             <div class="p-4 rounded-xl card-surface border">
               <p id="samplePageTitle" class="text-lg sm:text-xl font-bold"></p>
               <p id="samplePageDesc" class="text-sm sm:text-base text-muted mt-1"></p>
@@ -966,7 +1014,9 @@
         return `
           <article class="rounded-3xl border card-surface shadow-sm overflow-hidden flex flex-col transition hover:shadow-lg">
             <div class="relative p-3 pb-0">
-              <img src="${p.image}" alt="${p.title[state.lang]}" class="w-full h-56 sm:h-64 object-cover rounded-2xl" />
+              <div data-action="detail" data-id="${p.id}" class="w-full h-64 sm:h-72 rounded-2xl secondary-surface border flex items-center justify-center p-2 cursor-pointer overflow-hidden group">
+                <img src="${p.image}" alt="${p.title[state.lang]}" class="w-auto h-auto max-w-full max-h-full object-contain rounded-xl transition group-hover:scale-[1.02]" />
+              </div>
               <span class="absolute top-6 ${state.lang === 'ar' ? 'left-6' : 'right-6'} px-3.5 py-1.5 rounded-full text-sm font-extrabold shadow bg-[#FAF6F0]/95 dark:bg-[#1A1512]/95">
                 ${p.price.toLocaleString()} ${t("currency")}
               </span>
@@ -974,7 +1024,7 @@
 
             <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
               <div class="space-y-2">
-                <h3 class="font-hand text-3xl sm:text-4xl font-bold leading-tight">${p.title[state.lang]}</h3>
+                <h3 data-action="detail" data-id="${p.id}" class="font-hand text-3xl sm:text-4xl font-bold leading-tight cursor-pointer hover:opacity-80 transition">${p.title[state.lang]}</h3>
                 <p class="text-base sm:text-lg font-bold accent-text">${p.subtitle[state.lang]}</p>
                 <p class="text-base text-muted leading-relaxed">${p.desc[state.lang]}</p>
               </div>
@@ -1232,19 +1282,22 @@
     let pendingCoverImageDataUrl = "";
     let builderSamples = [];
 
-    function compressImageFile(file, maxW = 800) {
+    function compressImageFile(file, maxDim = 1600) {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            const scale = Math.min(1, maxW / img.width);
+            const longest = Math.max(img.width, img.height);
+            const scale = Math.min(1, maxDim / longest);
             const canvas = document.createElement("canvas");
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
             const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", 0.72));
+            resolve(canvas.toDataURL("image/jpeg", 0.86));
           };
           img.src = ev.target.result;
         };
@@ -1398,11 +1451,63 @@
       renderProducts();
     });
 
+    let activeDetailPlannerId = null;
+    function openDetailModal(plannerId) {
+      const p = planners.find((x) => x.id === plannerId);
+      if (!p) return;
+      activeDetailPlannerId = plannerId;
+      document.getElementById("detailTitle").textContent = p.title[state.lang] || p.title.en || "";
+      document.getElementById("detailImg").src = p.image;
+      document.getElementById("detailSubtitle").textContent = p.subtitle[state.lang] || p.subtitle.en || "";
+      const descEl = document.getElementById("detailDesc");
+      const descVal = p.desc[state.lang] || p.desc.en || "";
+      descEl.textContent = descVal;
+      descEl.classList.toggle("hidden", !descVal);
+      document.getElementById("detailPrice").textContent = `${p.price.toLocaleString()} ${t("currency")}`;
+      document.getElementById("detailBuyLabel").textContent = `${t("addToCart")} • ${p.price.toLocaleString()} ${t("currency")}`;
+      document.getElementById("plannerDetailModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    document.getElementById("closeDetailBtn").addEventListener("click", () => {
+      document.getElementById("plannerDetailModal").classList.add("hidden");
+    });
+    document.getElementById("detailSampleBtn").addEventListener("click", () => {
+      if (!activeDetailPlannerId) return;
+      document.getElementById("plannerDetailModal").classList.add("hidden");
+      openSampleModal(activeDetailPlannerId);
+    });
+    document.getElementById("detailReviewsBtn").addEventListener("click", () => {
+      if (!activeDetailPlannerId) return;
+      document.getElementById("plannerDetailModal").classList.add("hidden");
+      openReviewsModal(activeDetailPlannerId);
+    });
+    document.getElementById("detailBuyBtn").addEventListener("click", () => {
+      if (!activeDetailPlannerId) return;
+      addToCart(activeDetailPlannerId);
+      document.getElementById("plannerDetailModal").classList.add("hidden");
+    });
+
+    document.getElementById("sampleImg").addEventListener("click", () => {
+      const src = document.getElementById("sampleImg").src;
+      if (!src) return;
+      document.getElementById("sampleZoomImg").src = src;
+      const viewerTag = state.user ? state.user.email : "M.Lyyn PROTECTED";
+      document.getElementById("zoomWatermark").innerHTML = Array.from({ length: 12 }).map(() => `<span class="watermark-item">M.Lyyn • ${viewerTag}</span>`).join("");
+      document.getElementById("sampleZoomModal").classList.remove("hidden");
+      lucide.createIcons();
+    });
+    document.getElementById("closeZoomBtn").addEventListener("click", () => {
+      document.getElementById("sampleZoomModal").classList.add("hidden");
+    });
+    document.getElementById("zoomProtectedBox").addEventListener("contextmenu", (e) => e.preventDefault());
+
     document.getElementById("productGrid").addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-action]");
+      const btn = e.target.closest("[data-action]");
       if (!btn) return;
       const action = btn.getAttribute("data-action");
       const id = btn.getAttribute("data-id");
+      if (action === "detail") openDetailModal(id);
       if (action === "sample") openSampleModal(id);
       if (action === "reviews") openReviewsModal(id);
       if (action === "buy") addToCart(id);
