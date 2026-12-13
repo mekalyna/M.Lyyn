@@ -358,17 +358,21 @@
         <input id="newTitleAr" type="text" required dir="rtl" class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="العنوان (بالعربية)" />
         <input id="newSubEn" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="Subtitle (English)" />
         <input id="newSubAr" type="text" required dir="rtl" class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="العنوان الفرعي (بالعربية)" />
-        <textarea id="newDescEn" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="Description (English)"></textarea>
-        <textarea id="newDescAr" rows="2" required dir="rtl" class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="الوصف (بالعربية)"></textarea>
+        <textarea id="newDescEn" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="Description (English, optional)"></textarea>
+        <textarea id="newDescAr" rows="2" dir="rtl" class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="الوصف (بالعربية، اختياري)"></textarea>
         <input id="newDriveLink" type="url" class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" placeholder="Google Drive PDF Link (optional)" />
 
         <div class="p-3.5 rounded-2xl secondary-surface border space-y-2.5">
-          <label class="block text-xs font-bold">Sample Preview Image (Upload from Canva/Device)</label>
-          <input id="newSampleImgInput" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-[#EDE2D5] dark:file:bg-[#362C26] cursor-pointer" />
-          <input id="newSample1Title" type="text" class="w-full px-3 py-2 rounded-xl border card-surface text-xs" placeholder="Sample Page 1 Title (optional)" />
-          <input id="newSample1Desc" type="text" class="w-full px-3 py-2 rounded-xl border card-surface text-xs" placeholder="Sample Page 1 Description (optional)" />
-          <input id="newSample2Title" type="text" class="w-full px-3 py-2 rounded-xl border card-surface text-xs" placeholder="Sample Page 2 Title (optional)" />
-          <input id="newSample3Title" type="text" class="w-full px-3 py-2 rounded-xl border card-surface text-xs" placeholder="Sample Page 3 Title (optional)" />
+          <label class="block text-xs font-bold">Main Card Cover Image (optional)</label>
+          <input id="newCoverImgInput" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-[#EDE2D5] dark:file:bg-[#362C26] cursor-pointer" />
+        </div>
+
+        <div class="p-3.5 rounded-2xl secondary-surface border space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold">Sample Preview Pages (Many Images + EN &amp; AR)</label>
+            <button id="addSampleRowBtn" type="button" class="px-2.5 py-1 rounded-lg accent-bg text-xs font-bold">+ Add Page</button>
+          </div>
+          <div id="sampleBuilderList" class="space-y-3"></div>
         </div>
 
         <button type="submit" class="w-full py-3 rounded-xl accent-bg font-bold text-base" data-i18n="savePlannerBtn">Save Planner</button>
@@ -413,11 +417,7 @@
 
         <!-- Sample Page Switcher -->
         <div class="flex items-center justify-between gap-3">
-          <div class="flex gap-2">
-            <button type="button" data-page="0" class="sample-page-btn px-3.5 py-2 rounded-xl text-sm font-bold accent-bg">1</button>
-            <button type="button" data-page="1" class="sample-page-btn px-3.5 py-2 rounded-xl text-sm font-bold border card-surface">2</button>
-            <button type="button" data-page="2" class="sample-page-btn px-3.5 py-2 rounded-xl text-sm font-bold border card-surface">3</button>
-          </div>
+          <div id="samplePageBtns" class="flex flex-wrap gap-2"></div>
           <button id="sampleBuyBtn" type="button" class="px-5 py-2.5 rounded-xl accent-bg font-bold text-sm sm:text-base shadow" data-i18n="addToCart">
             Add to Cart
           </button>
@@ -1027,25 +1027,28 @@
 
     function renderSampleContent() {
       const p = planners.find((x) => x.id === state.activeSamplePlannerId);
-      if (!p) return;
+      if (!p || !p.samples || !p.samples.length) return;
+      if (state.activeSamplePage >= p.samples.length) state.activeSamplePage = 0;
       const sample = p.samples[state.activeSamplePage];
       document.getElementById("sampleModalTitle").textContent = p.title[state.lang];
-      document.getElementById("sampleImg").src = p.image;
-      document.getElementById("samplePageTitle").textContent = sample.title[state.lang];
-      document.getElementById("samplePageDesc").textContent = sample.desc[state.lang];
+      document.getElementById("sampleImg").src = sample.image || p.image;
+      document.getElementById("samplePageTitle").textContent = (sample.title && (sample.title[state.lang] || sample.title.en || sample.title.ar)) || "";
+      const descVal = (sample.desc && (sample.desc[state.lang] || sample.desc.en || sample.desc.ar)) || "";
+      const descEl = document.getElementById("samplePageDesc");
+      descEl.textContent = descVal;
+      descEl.classList.toggle("hidden", !descVal);
 
       const viewerTag = state.user ? state.user.email : "M.Lyyn PROTECTED";
       const wmGrid = document.getElementById("watermarkOverlay");
       wmGrid.innerHTML = Array.from({ length: 12 }).map(() => `<span class="watermark-item">M.Lyyn • ${viewerTag}</span>`).join("");
 
-      document.querySelectorAll(".sample-page-btn").forEach((btn) => {
-        const idx = Number(btn.getAttribute("data-page"));
-        if (idx === state.activeSamplePage) {
-          btn.className = "sample-page-btn px-3.5 py-2 rounded-xl text-sm font-bold accent-bg";
-        } else {
-          btn.className = "sample-page-btn px-3.5 py-2 rounded-xl text-sm font-bold border card-surface";
-        }
-      });
+      const btnsWrap = document.getElementById("samplePageBtns");
+      btnsWrap.innerHTML = p.samples.map((_, idx) => {
+        const cls = idx === state.activeSamplePage
+          ? "sample-page-btn px-3.5 py-2 rounded-xl text-sm font-bold accent-bg"
+          : "sample-page-btn px-3.5 py-2 rounded-xl text-sm font-bold border card-surface";
+        return `<button type="button" data-page="${idx}" class="${cls}">${idx + 1}</button>`;
+      }).join("");
     }
 
     // ---------- Reviews & Owner Moderation ----------
@@ -1226,8 +1229,10 @@
       showToast(state.lang === "ar" ? "تم قفل وضع المالك" : "Owner Mode locked");
     });
 
-    let pendingSampleImageDataUrl = "";
-    function compressImageFile(file, maxW = 900) {
+    let pendingCoverImageDataUrl = "";
+    let builderSamples = [];
+
+    function compressImageFile(file, maxW = 800) {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -1239,7 +1244,7 @@
             canvas.height = Math.round(img.height * scale);
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", 0.78));
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
           };
           img.src = ev.target.result;
         };
@@ -1247,18 +1252,86 @@
       });
     }
 
-    document.getElementById("newSampleImgInput").addEventListener("change", async (e) => {
+    function renderSampleBuilder() {
+      const wrap = document.getElementById("sampleBuilderList");
+      wrap.innerHTML = builderSamples.map((sp, i) => `
+        <div class="p-3 rounded-xl border card-surface space-y-2" data-sample-row="${i}">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold accent-text">Page ${i + 1}</span>
+            ${builderSamples.length > 1 ? `<button type="button" data-remove-sample="${i}" class="text-xs text-red-600 font-bold">Remove</button>` : ""}
+          </div>
+          <div class="flex items-center gap-2">
+            ${sp.image ? `<img src="${sp.image}" alt="Sample ${i + 1}" class="w-12 h-10 object-cover rounded-lg border" />` : ""}
+            <input type="file" accept="image/*" data-sample-file="${i}" class="w-full text-xs file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:font-bold file:bg-[#EDE2D5] dark:file:bg-[#362C26] cursor-pointer" />
+          </div>
+          <input type="text" data-sample-field="titleEn" data-idx="${i}" value="${escapeHtml(sp.title.en)}" class="w-full px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="Title (English)" />
+          <input type="text" dir="rtl" data-sample-field="titleAr" data-idx="${i}" value="${escapeHtml(sp.title.ar)}" class="w-full px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="العنوان (بالعربية)" />
+          <input type="text" data-sample-field="descEn" data-idx="${i}" value="${escapeHtml(sp.desc.en)}" class="w-full px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="Description (English, optional)" />
+          <input type="text" dir="rtl" data-sample-field="descAr" data-idx="${i}" value="${escapeHtml(sp.desc.ar)}" class="w-full px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="الوصف (بالعربية، اختياري)" />
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("addSampleRowBtn").addEventListener("click", () => {
+      const n = builderSamples.length + 1;
+      builderSamples.push({
+        image: "",
+        title: { en: `Page ${n}`, ar: `صفحة ${n}` },
+        desc: { en: "", ar: "" }
+      });
+      renderSampleBuilder();
+    });
+
+    document.getElementById("sampleBuilderList").addEventListener("click", (e) => {
+      const rem = e.target.closest("button[data-remove-sample]");
+      if (!rem) return;
+      const idx = Number(rem.getAttribute("data-remove-sample"));
+      builderSamples.splice(idx, 1);
+      renderSampleBuilder();
+    });
+
+    document.getElementById("sampleBuilderList").addEventListener("input", (e) => {
+      const inp = e.target;
+      const field = inp.getAttribute("data-sample-field");
+      if (!field) return;
+      const idx = Number(inp.getAttribute("data-idx"));
+      const sp = builderSamples[idx];
+      if (!sp) return;
+      if (field === "titleEn") sp.title.en = inp.value;
+      if (field === "titleAr") sp.title.ar = inp.value;
+      if (field === "descEn") sp.desc.en = inp.value;
+      if (field === "descAr") sp.desc.ar = inp.value;
+    });
+
+    document.getElementById("sampleBuilderList").addEventListener("change", async (e) => {
+      const inp = e.target;
+      const idxAttr = inp.getAttribute("data-sample-file");
+      if (idxAttr === null) return;
+      const idx = Number(idxAttr);
+      const f = inp.files && inp.files[0];
+      if (!f || !builderSamples[idx]) return;
+      builderSamples[idx].image = await compressImageFile(f);
+      renderSampleBuilder();
+      showToast(state.lang === "ar" ? `تم تجهيز صورة صفحة ${idx + 1}` : `Page ${idx + 1} image ready!`);
+    });
+
+    document.getElementById("newCoverImgInput").addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0];
-      if (!f) { pendingSampleImageDataUrl = ""; return; }
-      pendingSampleImageDataUrl = await compressImageFile(f);
-      showToast(state.lang === "ar" ? "تم تجهيز صورة المعاينة" : "Sample image ready!");
+      if (!f) { pendingCoverImageDataUrl = ""; return; }
+      pendingCoverImageDataUrl = await compressImageFile(f);
+      showToast(state.lang === "ar" ? "تم تجهيز صورة الغلاف" : "Cover image ready!");
     });
 
     document.getElementById("openAddPlannerBtn").addEventListener("click", () => {
       document.getElementById("editPlannerId").value = "";
       document.getElementById("plannerModalHeading").textContent = t("addPlannerTitle");
       document.getElementById("addPlannerForm").reset();
-      pendingSampleImageDataUrl = "";
+      pendingCoverImageDataUrl = "";
+      builderSamples = [
+        { image: "", title: { en: "Page 1: Overview", ar: "صفحة 1: نظرة عامة" }, desc: { en: "", ar: "" } },
+        { image: "", title: { en: "Page 2: Planning Grid", ar: "صفحة 2: جدول التخطيط" }, desc: { en: "", ar: "" } }
+      ];
+      renderSampleBuilder();
       document.getElementById("addPlannerModal").classList.remove("hidden");
     });
     document.getElementById("closeAddPlannerBtn").addEventListener("click", () => {
@@ -1272,12 +1345,8 @@
       const price = Math.max(100, Number(document.getElementById("newPlannerPrice").value) || 1000);
       const id = existing ? existing.id : (cat + "_" + Date.now());
       const fallbackImg = (planners[0] && planners[0].image) || "";
-      const img = pendingSampleImageDataUrl || (existing ? existing.image : fallbackImg);
-
-      const s1Title = document.getElementById("newSample1Title").value.trim();
-      const s1Desc = document.getElementById("newSample1Desc").value.trim();
-      const s2Title = document.getElementById("newSample2Title").value.trim();
-      const s3Title = document.getElementById("newSample3Title").value.trim();
+      const firstSampleImg = (builderSamples.find((sp) => sp.image) || {}).image || "";
+      const img = pendingCoverImageDataUrl || (existing ? existing.image : (firstSampleImg || fallbackImg));
 
       const plannerObj = {
         id,
@@ -1288,20 +1357,11 @@
         subtitle: { en: document.getElementById("newSubEn").value.trim(), ar: document.getElementById("newSubAr").value.trim() },
         desc: { en: document.getElementById("newDescEn").value.trim(), ar: document.getElementById("newDescAr").value.trim() },
         driveUrl: document.getElementById("newDriveLink").value.trim() || "",
-        samples: [
-          {
-            title: { en: s1Title || (existing?.samples?.[0]?.title?.en || "Page 1: Overview"), ar: s1Title || (existing?.samples?.[0]?.title?.ar || "صفحة 1: نظرة عامة") },
-            desc: { en: s1Desc || (existing?.samples?.[0]?.desc?.en || "Clean warm layout."), ar: s1Desc || (existing?.samples?.[0]?.desc?.ar || "تصميم دافئ ومنظم.") }
-          },
-          {
-            title: { en: s2Title || (existing?.samples?.[1]?.title?.en || "Page 2: Planning Grid"), ar: s2Title || (existing?.samples?.[1]?.title?.ar || "صفحة 2: جدول التخطيط") },
-            desc: { en: existing?.samples?.[1]?.desc?.en || "Structured sections.", ar: existing?.samples?.[1]?.desc?.ar || "أقسام مرتبة." }
-          },
-          {
-            title: { en: s3Title || (existing?.samples?.[2]?.title?.en || "Page 3: Notes & Review"), ar: s3Title || (existing?.samples?.[2]?.title?.ar || "صفحة 3: ملاحظات ومراجعة") },
-            desc: { en: existing?.samples?.[2]?.desc?.en || "Reflection space.", ar: existing?.samples?.[2]?.desc?.ar || "مساحة للمراجعة." }
-          }
-        ]
+        samples: builderSamples.map((sp, i) => ({
+          image: sp.image || "",
+          title: { en: sp.title.en.trim() || `Page ${i + 1}`, ar: sp.title.ar.trim() || `صفحة ${i + 1}` },
+          desc: { en: sp.desc.en.trim(), ar: sp.desc.ar.trim() }
+        }))
       };
 
       if (existing) {
@@ -1320,7 +1380,7 @@
 
       savePlanners();
       saveReviews();
-      pendingSampleImageDataUrl = "";
+      pendingCoverImageDataUrl = "";
       document.getElementById("addPlannerForm").reset();
       document.getElementById("addPlannerModal").classList.add("hidden");
       renderProducts();
@@ -1376,11 +1436,16 @@
         document.getElementById("newDescEn").value = p.desc.en || "";
         document.getElementById("newDescAr").value = p.desc.ar || "";
         document.getElementById("newDriveLink").value = p.driveUrl || "";
-        document.getElementById("newSample1Title").value = p.samples?.[0]?.title?.en || "";
-        document.getElementById("newSample1Desc").value = p.samples?.[0]?.desc?.en || "";
-        document.getElementById("newSample2Title").value = p.samples?.[1]?.title?.en || "";
-        document.getElementById("newSample3Title").value = p.samples?.[2]?.title?.en || "";
-        pendingSampleImageDataUrl = "";
+        pendingCoverImageDataUrl = "";
+        builderSamples = (p.samples || []).map((sp, i) => ({
+          image: sp.image || "",
+          title: { en: sp.title?.en || `Page ${i + 1}`, ar: sp.title?.ar || `صفحة ${i + 1}` },
+          desc: { en: sp.desc?.en || "", ar: sp.desc?.ar || "" }
+        }));
+        if (!builderSamples.length) {
+          builderSamples = [{ image: "", title: { en: "Page 1", ar: "صفحة 1" }, desc: { en: "", ar: "" } }];
+        }
+        renderSampleBuilder();
         document.getElementById("addPlannerModal").classList.remove("hidden");
       }
       if (action === "delete-planner" && state.ownerMode) {
@@ -1404,11 +1469,11 @@
     document.getElementById("closeSampleBtn").addEventListener("click", () => {
       document.getElementById("sampleModal").classList.add("hidden");
     });
-    document.querySelectorAll(".sample-page-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.activeSamplePage = Number(btn.getAttribute("data-page"));
-        renderSampleContent();
-      });
+    document.getElementById("samplePageBtns").addEventListener("click", (e) => {
+      const btn = e.target.closest(".sample-page-btn");
+      if (!btn) return;
+      state.activeSamplePage = Number(btn.getAttribute("data-page"));
+      renderSampleContent();
     });
     document.getElementById("sampleBuyBtn").addEventListener("click", () => {
       if (state.activeSamplePlannerId) {
