@@ -130,12 +130,19 @@ exports.handler = async (event) => {
       }
 
       if (body.action === "get_upload_url" && body.fileName) {
-        // Ensure public bucket exists (ignores 409 if already created)
-        await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
+        // Ensure public bucket exists and is set to public
+        const bRes = await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
           method: "POST",
           headers,
           body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true })
         });
+        if (!bRes.ok) {
+          await fetch(`${SUPABASE_URL}/storage/v1/bucket/${BUCKET}`, {
+            method: "PUT",
+            headers,
+            body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true })
+          });
+        }
 
         const cleanName = String(body.fileName)
           .replace(/[^a-zA-Z0-9._-]/g, "_")
