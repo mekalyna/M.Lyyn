@@ -820,7 +820,7 @@
           <div id="paymentProcedureBox" class="p-4 rounded-2xl secondary-surface border space-y-2 text-xs sm:text-sm">
             <p class="font-extrabold accent-text" data-i18n="procTitle">How Payment Works (Automatic PDF Delivery):</p>
             <ol class="space-y-1 text-muted list-decimal list-inside">
-              <li data-i18n="proc1">Copy our BaridiMob RIP below and transfer the exact total (from 50 DZD).</li>
+              <li data-i18n="proc1">Copy our BaridiMob RIP below and transfer the exact total.</li>
               <li data-i18n="proc2">Take a screenshot of your BaridiMob receipt showing the transaction ID, date, amount, and RIP.</li>
               <li data-i18n="proc3">Upload the screenshot below. As soon as it is verified, your PDF opens &amp; downloads automatically!</li>
             </ol>
@@ -938,6 +938,7 @@
       if (fmt === "star") insert = (start > 0 && val[start - 1] !== "\n" ? "\n" : "") + "★ ";
       if (fmt === "check") insert = (start > 0 && val[start - 1] !== "\n" ? "\n" : "") + "✓ ";
       ta.value = val.slice(0, start) + insert + val.slice(end);
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
       ta.focus();
     });
 
@@ -990,7 +991,7 @@
         emptyCartDesc: "Add an item to continue to checkout.",
         totalLabel: "Total",
         procTitle: "How Payment Works (Automatic PDF Delivery):",
-        proc1: "Copy our BaridiMob RIP below and transfer the exact total (from 50 DZD).",
+        proc1: "Copy our BaridiMob RIP below and transfer the exact total.",
         proc2: "Take a screenshot of your BaridiMob receipt showing the transaction ID, date, amount, and RIP.",
         proc3: "Upload the screenshot below. As soon as it is verified, your PDF opens & downloads automatically!",
         deliveryEmailLabel: "2. Your Email (optional — for an extra backup copy)",
@@ -1072,7 +1073,7 @@
         emptyCartDesc: "أضف منتجاً للمتابعة إلى الدفع.",
         totalLabel: "المجموع",
         procTitle: "طريقة الدفع (فتح تلقائي لملف PDF):",
-        proc1: "انسخ رقم RIP الخاص ببريدي موب أدناه وحوّل المبلغ المطلوب بدقة (ابتداءً من 50 دج).",
+        proc1: "انسخ رقم RIP الخاص ببريدي موب أدناه وحوّل المبلغ المطلوب بدقة.",
         proc2: "التقط صورة لوصل الدفع في بريدي موب تظهر رقم العملية والتاريخ والمبلغ ورقم RIP.",
         proc3: "ارفع الصورة أدناه. بمجرد التحقق منها، سيُفتح ملف PDF ويُحمّل تلقائياً!",
         deliveryEmailLabel: "2. بريدك الإلكتروني (اختياري — لإرسال نسخة احتياطية)",
@@ -1519,23 +1520,28 @@
         if (signRes && signRes.ok && signRes.signedUrl) {
           const putRes = await fetch(signRes.signedUrl, {
             method: "PUT",
-            headers: { "Content-Type": file.type || "application/octet-stream" },
+            headers: {
+              "Content-Type": file.type || "application/octet-stream",
+              "x-upsert": "true"
+            },
             body: file
           });
           if (putRes.ok) {
-            if (statusEl) statusEl.textContent = state.lang === "ar" ? "تم الرفع بنجاح ✓" : "Uploaded & public link generated ✓";
+            if (statusEl) statusEl.textContent = state.lang === "ar" ? "تم الرفع بنجاح وإنشاء الرابط العام ✓" : "Uploaded & public link generated ✓";
             return signRes.publicUrl;
+          } else {
+            const errTxt = await putRes.text();
+            if (statusEl) statusEl.textContent = (state.lang === "ar" ? "فشل الرفع: " : "Upload failed: ") + errTxt;
+            return "";
           }
         }
-      } catch (err) {
-        // Fallback below if running in offline Canvas preview
-      }
-      // Offline Canvas preview fallback
-      const localUrl = URL.createObjectURL(file);
+      } catch (err) {}
       if (statusEl) {
-        statusEl.textContent = state.lang === "ar" ? "رابط معاينة محلي (على الموقع الحي سيتم الرفع للسحابة)" : "Local test link created (on live Netlify it uploads to cloud storage)";
+        statusEl.textContent = state.lang === "ar"
+          ? "الرفع التلقائي يعمل على موقعك الحي في Netlify. هنا يمكنك لصق رابط Google Drive أو PDF للتجربة."
+          : "Cloud upload runs on your live Netlify site. Here in preview, you can paste a Google Drive or PDF link to test.";
       }
-      return localUrl;
+      return "";
     }
 
     // ---------- Render Products ----------
@@ -1796,7 +1802,7 @@
       const file = e.target.files[0];
       if (!file) return;
       const url = await uploadFileToStorage(file, document.getElementById("videoUploadStatus"));
-      document.getElementById("videoUrlInput").value = url;
+      if (url) document.getElementById("videoUrlInput").value = url;
     });
     document.getElementById("addVideoForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1877,7 +1883,7 @@
       const sTitle = (sample.title && (sample.title[state.lang] || sample.title.en || sample.title.ar)) || "";
       const sDesc = (sample.desc && (sample.desc[state.lang] || sample.desc.en || sample.desc.ar)) || "";
       const captionBox = document.getElementById("sampleCaptionBox");
-      document.getElementById("samplePageTitle").textContent = sTitle;
+      document.getElementById("samplePageTitle").innerHTML = formatRichText(sTitle);
       document.getElementById("samplePageDesc").innerHTML = formatRichText(sDesc);
       captionBox.classList.toggle("hidden", !sTitle && !sDesc);
 
@@ -2516,12 +2522,46 @@
             ${sp.image ? `<img src="${sp.image}" alt="Sample ${i + 1}" class="w-12 h-10 object-contain rounded-lg border" />` : ""}
             <input type="file" accept="image/*" data-sample-img="${i}" class="w-full text-xs file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:font-bold file:bg-[#EDE2D5] dark:file:bg-[#362C26] cursor-pointer" />
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <input type="text" data-sample-field="titleEn" data-sample-idx="${i}" value="${escapeHtml(sp.title.en)}" class="px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="Caption (EN, optional)" />
-            <input type="text" dir="rtl" data-sample-field="titleAr" data-sample-idx="${i}" value="${escapeHtml(sp.title.ar)}" class="px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="العنوان (عربي، اختياري)" />
+          <div class="grid sm:grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <div class="flex gap-1 text-[10px]">
+                <button type="button" data-fmt-target="sampleTitleEn_${i}" data-fmt="bold" class="px-1.5 py-0.5 rounded border card-surface font-extrabold">B</button>
+                <button type="button" data-fmt-target="sampleTitleEn_${i}" data-fmt="dot" class="px-1.5 py-0.5 rounded border card-surface font-bold">•</button>
+                <button type="button" data-fmt-target="sampleTitleEn_${i}" data-fmt="star" class="px-1.5 py-0.5 rounded border card-surface font-bold">★</button>
+                <button type="button" data-fmt-target="sampleTitleEn_${i}" data-fmt="check" class="px-1.5 py-0.5 rounded border card-surface font-bold">✓</button>
+              </div>
+              <input id="sampleTitleEn_${i}" type="text" data-sample-field="titleEn" data-sample-idx="${i}" value="${escapeHtml(sp.title.en)}" class="w-full px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="Title (EN, optional)" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex gap-1 text-[10px]">
+                <button type="button" data-fmt-target="sampleTitleAr_${i}" data-fmt="bold" class="px-1.5 py-0.5 rounded border card-surface font-extrabold">B</button>
+                <button type="button" data-fmt-target="sampleTitleAr_${i}" data-fmt="dot" class="px-1.5 py-0.5 rounded border card-surface font-bold">•</button>
+                <button type="button" data-fmt-target="sampleTitleAr_${i}" data-fmt="star" class="px-1.5 py-0.5 rounded border card-surface font-bold">★</button>
+                <button type="button" data-fmt-target="sampleTitleAr_${i}" data-fmt="check" class="px-1.5 py-0.5 rounded border card-surface font-bold">✓</button>
+              </div>
+              <input id="sampleTitleAr_${i}" type="text" dir="rtl" data-sample-field="titleAr" data-sample-idx="${i}" value="${escapeHtml(sp.title.ar)}" class="w-full px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="العنوان (عربي، اختياري)" />
+            </div>
           </div>
-          <textarea rows="1" data-sample-field="descEn" data-sample-idx="${i}" class="w-full px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="Description (English, optional)">${escapeHtml(sp.desc.en)}</textarea>
-          <textarea rows="1" dir="rtl" data-sample-field="descAr" data-sample-idx="${i}" class="w-full px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="الوصف (بالعربية، اختياري)">${escapeHtml(sp.desc.ar)}</textarea>
+          <div class="space-y-1">
+            <div class="flex gap-1 text-[10px]">
+              <span class="text-muted font-bold">Desc EN:</span>
+              <button type="button" data-fmt-target="sampleDescEn_${i}" data-fmt="bold" class="px-1.5 py-0.5 rounded border card-surface font-extrabold">B</button>
+              <button type="button" data-fmt-target="sampleDescEn_${i}" data-fmt="dot" class="px-1.5 py-0.5 rounded border card-surface font-bold">•</button>
+              <button type="button" data-fmt-target="sampleDescEn_${i}" data-fmt="star" class="px-1.5 py-0.5 rounded border card-surface font-bold">★</button>
+              <button type="button" data-fmt-target="sampleDescEn_${i}" data-fmt="check" class="px-1.5 py-0.5 rounded border card-surface font-bold">✓</button>
+            </div>
+            <textarea id="sampleDescEn_${i}" rows="2" data-sample-field="descEn" data-sample-idx="${i}" class="w-full px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="Description (English, optional)">${escapeHtml(sp.desc.en)}</textarea>
+          </div>
+          <div class="space-y-1">
+            <div class="flex gap-1 text-[10px]">
+              <span class="text-muted font-bold">الوصف عربي:</span>
+              <button type="button" data-fmt-target="sampleDescAr_${i}" data-fmt="bold" class="px-1.5 py-0.5 rounded border card-surface font-extrabold">B</button>
+              <button type="button" data-fmt-target="sampleDescAr_${i}" data-fmt="dot" class="px-1.5 py-0.5 rounded border card-surface font-bold">•</button>
+              <button type="button" data-fmt-target="sampleDescAr_${i}" data-fmt="star" class="px-1.5 py-0.5 rounded border card-surface font-bold">★</button>
+              <button type="button" data-fmt-target="sampleDescAr_${i}" data-fmt="check" class="px-1.5 py-0.5 rounded border card-surface font-bold">✓</button>
+            </div>
+            <textarea id="sampleDescAr_${i}" rows="2" dir="rtl" data-sample-field="descAr" data-sample-idx="${i}" class="w-full px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="الوصف (بالعربية، اختياري)">${escapeHtml(sp.desc.ar)}</textarea>
+          </div>
         </div>
       `).join("");
     }
@@ -2585,7 +2625,7 @@
       const file = e.target.files[0];
       if (!file) return;
       const url = await uploadFileToStorage(file, document.getElementById("mainFileUploadStatus"));
-      document.getElementById("newDriveLink").value = url;
+      if (url) document.getElementById("newDriveLink").value = url;
     });
 
     document.getElementById("newCoverImgInput").addEventListener("change", async (e) => {
@@ -2661,7 +2701,8 @@
       const fileIn = e.target.closest("[data-var-file]");
       if (fileIn && fileIn.files[0]) {
         const idx = Number(fileIn.getAttribute("data-var-file"));
-        builderVariants[idx].driveUrl = await uploadFileToStorage(fileIn.files[0], document.getElementById("mainFileUploadStatus"));
+        const vUrl = await uploadFileToStorage(fileIn.files[0], document.getElementById("mainFileUploadStatus"));
+        if (vUrl) builderVariants[idx].driveUrl = vUrl;
         renderVariantBuilder();
         return;
       }
