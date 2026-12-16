@@ -2,6 +2,7 @@ exports.handler = async (event) => {
   const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY;
   const OWNER_PIN = "0107";
+  const BUCKET = "mlyyn-files";
 
   if (!SUPABASE_URL || !SUPABASE_KEY) {
     return { statusCode: 500, body: JSON.stringify({ ok: false, reason: "Supabase keys missing" }) };
@@ -21,12 +22,31 @@ exports.handler = async (event) => {
       ]);
       const pRows = pRes.ok ? await pRes.json() : [];
       const rRows = rRes.ok ? await rRes.json() : [];
+
+      let config = null;
+      let videos = null;
+      const planners = [];
+
+      if (Array.isArray(pRows)) {
+        for (const row of pRows) {
+          if (row.id === "__site_config__") {
+            config = row.data && row.data.config ? row.data.config : null;
+          } else if (row.id === "__videos__") {
+            videos = row.data && Array.isArray(row.data.videos) ? row.data.videos : [];
+          } else if (row.data) {
+            planners.push(row.data);
+          }
+        }
+      }
+
       return {
         statusCode: 200,
         body: JSON.stringify({
           ok: true,
-          planners: Array.isArray(pRows) ? pRows.map((x) => x.data) : [],
-          reviews: Array.isArray(rRows) ? rRows : []
+          planners,
+          reviews: Array.isArray(rRows) ? rRows : [],
+          config,
+          videos
         })
       };
     }
@@ -36,15 +56,19 @@ exports.handler = async (event) => {
 
       if (body.action === "add_review" && body.review) {
         const r = body.review;
+        const author = String(r.author || "").trim().slice(0, 80);
+        if (!author) {
+          return { statusCode: 400, body: JSON.stringify({ ok: false, reason: "Name is required" }) };
+        }
         const res = await fetch(`${SUPABASE_URL}/rest/v1/reviews`, {
           method: "POST",
           headers: { ...headers, Prefer: "return=minimal" },
           body: JSON.stringify({
             id: String(r.id),
             planner_id: String(r.planner_id),
-            author: String(r.author).slice(0, 80),
-            rating: Number(r.rating) || 5,
-            text: String(r.text).slice(0, 1000)
+            author,
+            rating: Math.min(5, Math.max(1, Number(r.rating) || 5)),
+            text: String(r.text || "").slice(0, 1000)
           })
         });
         return { statusCode: res.ok ? 200 : 500, body: JSON.stringify({ ok: res.ok }) };
@@ -79,6 +103,70 @@ exports.handler = async (event) => {
           headers
         });
         return { statusCode: res.ok ? 200 : 500, body: JSON.stringify({ ok: res.ok }) };
+      }
+
+      if (body.action === "save_config" && body.config) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/planners?on_conflict=id`, {
+          method: "POST",
+          headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({
+            id: "__site_config__",
+            data: { id: "__site_config__", deleted: false, config: body.config }
+          })
+        });
+        return { statusCode: res.ok ? 200 : 500, body: JSON.stringify({ ok: res.ok }) };
+      }
+
+      if (body.action === "save_videos" && Array.isArray(body.videos)) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/planners?on_conflict=id`, {
+          method: "POST",
+          headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({
+            id: "__videos__",
+            data: { id: "__videos__", deleted: false, videos: body.videos }
+          })
+        });
+        return { statusCode: res.ok ? 200 : 500, body: JSON.stringify({ ok: res.ok }) };
+      }
+
+      if (body.action === "get_upload_url" && body.fileName) {
+        // Ensure public bucket exists (ignores 409 if already created)
+        await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true })
+        });
+
+        const cleanName = String(body.fileName)
+          .replace(/[^a-zA-Z0-9._-]/g, "_")
+          .slice(-80);
+        const objectPath = `${Date.now()}_${cleanName}`;
+
+        const signRes = await fetch(
+          `${SUPABASE_URL}/storage/v1/object/upload/sign/${BUCKET}/${objectPath}`,
+          {
+            method: "POST",
+            headers,
+            body: JSON.stringify({})
+          }
+        );
+
+        if (!signRes.ok) {
+          const errText = await signRes.text();
+          return { statusCode: 500, body: JSON.stringify({ ok: false, reason: "Could not create upload URL: " + errText }) };
+        }
+
+        const signData = await signRes.json();
+        const relUrl = signData.url || "";
+        const signedUrl = relUrl.startsWith("http")
+          ? relUrl
+          : `${SUPABASE_URL}/storage/v1${relUrl.startsWith("/") ? "" : "/"}${relUrl}`;
+        const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${objectPath}`;
+
+        return {
+          statusCode: 200,
+          body: JSON.stringify({ ok: true, signedUrl, publicUrl })
+        };
       }
 
       return { statusCode: 400, body: JSON.stringify({ ok: false, reason: "Unknown action" }) };

@@ -5,7 +5,7 @@ exports.handler = async (event) => {
 
   try {
     const { imageBase64, mimeType, expectedAmount, expectedRip, email, items } = JSON.parse(event.body || "{}");
-    if (!imageBase64 || !email || !expectedAmount || !expectedRip) {
+    if (!imageBase64 || expectedAmount === undefined || expectedAmount === null || !expectedRip) {
       return { statusCode: 400, body: JSON.stringify({ ok: false, reason: "Missing required fields." }) };
     }
 
@@ -14,7 +14,7 @@ exports.handler = async (event) => {
     const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY;
     const RESEND_API_KEY = process.env.RESEND_API_KEY;
 
-    if (!GEMINI_API_KEY || !SUPABASE_URL || !SUPABASE_KEY || !RESEND_API_KEY) {
+    if (!GEMINI_API_KEY || !SUPABASE_URL || !SUPABASE_KEY) {
       return { statusCode: 500, body: JSON.stringify({ ok: false, reason: "Server keys not configured in Netlify Environment Variables." }) };
     }
 
@@ -92,29 +92,31 @@ exports.handler = async (event) => {
       return { statusCode: 500, body: JSON.stringify({ ok: false, reason: "Could not verify receipt uniqueness in database." }) };
     }
 
-    // 3. Send automatic email via Resend
-    const itemListHtml = (items || [])
-      .map((it) => `<li><strong>${it.title}</strong> — ${it.driveUrl ? `<a href="${it.driveUrl}">Download PDF / Open Drive</a>` : "Link ready in your order screen"}</li>`)
-      .join("");
+    // 3. Send automatic email via Resend if email was provided
+    if (email && RESEND_API_KEY) {
+      const itemListHtml = (items || [])
+        .map((it) => `<li><strong>${it.title}</strong> — ${it.driveUrl ? `<a href="${it.driveUrl}">Download PDF / Open Link</a>` : "Link ready in your order screen"}</li>`)
+        .join("");
 
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${RESEND_API_KEY}`
-      },
-      body: JSON.stringify({
-        from: "M.Lyyn Planners <onboarding@resend.dev>",
-        to: [email],
-        subject: "Your M.Lyyn 2027 Digital Planner(s) Are Ready!",
-        html: `<div style="font-family:sans-serif;max-width:560px;margin:auto;padding:20px;background:#FAF6F0;color:#2C221E;border-radius:16px;">
-          <h2 style="color:#B85D3B;">Thank you for your M.Lyyn order!</h2>
-          <p>Your BaridiMob receipt (Ref: <strong>${txId}</strong>) was verified. Here are your 2027 planner links:</p>
-          <ul>${itemListHtml}</ul>
-          <p style="font-size:13px;color:#6E6259;">Thank you for planning 2027 with M.Lyyn.</p>
-        </div>`
-      })
-    });
+      await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${RESEND_API_KEY}`
+        },
+        body: JSON.stringify({
+          from: "M.Lyyn Planners <onboarding@resend.dev>",
+          to: [email],
+          subject: "Your M.Lyyn 2027 Digital Files Are Ready!",
+          html: `<div style="font-family:sans-serif;max-width:560px;margin:auto;padding:20px;background:#FAF6F0;color:#2C221E;border-radius:16px;">
+            <h2 style="color:#B85D3B;">Thank you for your M.Lyyn order!</h2>
+            <p>Your BaridiMob receipt (Ref: <strong>${txId}</strong>) was verified. Here are your download links:</p>
+            <ul>${itemListHtml}</ul>
+            <p style="font-size:13px;color:#6E6259;">Thank you for planning 2027 with M.Lyyn.</p>
+          </div>`
+        })
+      });
+    }
 
     return {
       statusCode: 200,
