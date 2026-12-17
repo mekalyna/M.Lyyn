@@ -1,7 +1,23 @@
+const shared = require("./lib/shared");
+
+// Public visitors must never receive file links. Only the owner (correct PIN header) gets them.
+function stripFileLinks(p) {
+  const out = { ...p, hasFile: !!p.driveUrl };
+  delete out.driveUrl;
+  if (Array.isArray(p.variants)) {
+    out.variants = p.variants.map((v) => {
+      const nv = { ...v, hasFile: !!v.driveUrl };
+      delete nv.driveUrl;
+      return nv;
+    });
+  }
+  return out;
+}
+
 exports.handler = async (event) => {
   const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY;
-  const OWNER_PIN = "0107";
+  const OWNER_PIN = process.env.OWNER_PIN || "";
   const BUCKET = "mlyyn-files";
 
   if (!SUPABASE_URL || !SUPABASE_KEY) {
@@ -16,6 +32,7 @@ exports.handler = async (event) => {
 
   try {
     if (event.httpMethod === "GET") {
+      const isOwner = !!OWNER_PIN && (event.headers["x-owner-pin"] || "") === OWNER_PIN;
       const [pRes, rRes] = await Promise.all([
         fetch(`${SUPABASE_URL}/rest/v1/planners?select=id,data`, { headers }),
         fetch(`${SUPABASE_URL}/rest/v1/reviews?select=id,planner_id,author,rating,text`, { headers })
@@ -26,6 +43,7 @@ exports.handler = async (event) => {
       let config = null;
       let videos = null;
       const planners = [];
+      const storedReviews = [];
 
       if (Array.isArray(pRows)) {
         for (const row of pRows) {
@@ -33,8 +51,11 @@ exports.handler = async (event) => {
             config = row.data && row.data.config ? row.data.config : null;
           } else if (row.id === "__videos__") {
             videos = row.data && Array.isArray(row.data.videos) ? row.data.videos : [];
+          } else if (String(row.id).startsWith("__reviews__")) {
+            const list = row.data && Array.isArray(row.data.reviews) ? row.data.reviews : [];
+            list.forEach((r) => storedReviews.push(r));
           } else if (row.data) {
-            planners.push(row.data);
+            planners.push(isOwner ? row.data : stripFileLinks(row.data));
           }
         }
       }
@@ -44,7 +65,7 @@ exports.handler = async (event) => {
         body: JSON.stringify({
           ok: true,
           planners,
-          reviews: Array.isArray(rRows) ? rRows : [],
+          reviews: [...storedReviews, ...(Array.isArray(rRows) ? rRows : [])],
           config,
           videos
         })
@@ -60,22 +81,45 @@ exports.handler = async (event) => {
         if (!author) {
           return { statusCode: 400, body: JSON.stringify({ ok: false, reason: "Name is required" }) };
         }
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/reviews`, {
+        const plannerId = String(r.planner_id || "").slice(0, 80);
+        if (!plannerId) {
+          return { statusCode: 400, body: JSON.stringify({ ok: false, reason: "Missing product" }) };
+        }
+        const review = {
+          id: String(r.id || ("r_" + Date.now())).slice(0, 60),
+          planner_id: plannerId,
+          author,
+          rating: Math.min(5, Math.max(1, Number(r.rating) || 5)),
+          text: String(r.text || "").slice(0, 1000)
+        };
+        // Reviews live in the same table as products/config, one row per product.
+        const rowId = "__reviews__" + plannerId;
+        const getRes = await fetch(`${SUPABASE_URL}/rest/v1/planners?id=eq.${encodeURIComponent(rowId)}&select=data`, { headers });
+        const rows = getRes.ok ? await getRes.json() : [];
+        const existing = rows[0] && rows[0].data && Array.isArray(rows[0].data.reviews) ? rows[0].data.reviews : [];
+        const next = [review, ...existing].slice(0, 300);
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/planners?on_conflict=id`, {
           method: "POST",
-          headers: { ...headers, Prefer: "return=minimal" },
-          body: JSON.stringify({
-            id: String(r.id),
-            planner_id: String(r.planner_id),
-            author,
-            rating: Math.min(5, Math.max(1, Number(r.rating) || 5)),
-            text: String(r.text || "").slice(0, 1000)
-          })
+          headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({ id: rowId, data: { id: rowId, deleted: false, reviews: next } })
         });
-        return { statusCode: res.ok ? 200 : 500, body: JSON.stringify({ ok: res.ok }) };
+        if (!res.ok) {
+          const errText = (await res.text()).slice(0, 200);
+          return { statusCode: 500, body: JSON.stringify({ ok: false, reason: errText || "Could not save feedback" }) };
+        }
+        return { statusCode: 200, body: JSON.stringify({ ok: true }) };
+      }
+
+      if (!OWNER_PIN) {
+        return { statusCode: 500, body: JSON.stringify({ ok: false, reason: "OWNER_PIN is not set in Netlify Environment Variables." }) };
       }
 
       if (body.pin !== OWNER_PIN) {
         return { statusCode: 403, body: JSON.stringify({ ok: false, reason: "Invalid Owner PIN" }) };
+      }
+
+      if (body.action === "check_pin") {
+        return { statusCode: 200, body: JSON.stringify({ ok: true }) };
       }
 
       if (body.action === "save_planner" && body.planner) {
@@ -98,11 +142,26 @@ exports.handler = async (event) => {
       }
 
       if (body.action === "delete_review" && body.id) {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/reviews?id=eq.${encodeURIComponent(body.id)}`, {
-          method: "DELETE",
-          headers
-        });
-        return { statusCode: res.ok ? 200 : 500, body: JSON.stringify({ ok: res.ok }) };
+        let ok = true;
+        // New storage (inside the planners table)
+        if (body.planner_id) {
+          const rowId = "__reviews__" + String(body.planner_id).slice(0, 80);
+          const getRes = await fetch(`${SUPABASE_URL}/rest/v1/planners?id=eq.${encodeURIComponent(rowId)}&select=data`, { headers });
+          const rows = getRes.ok ? await getRes.json() : [];
+          const existing = rows[0] && rows[0].data && Array.isArray(rows[0].data.reviews) ? rows[0].data.reviews : null;
+          if (existing) {
+            const next = existing.filter((x) => String(x.id) !== String(body.id));
+            const up = await fetch(`${SUPABASE_URL}/rest/v1/planners?on_conflict=id`, {
+              method: "POST",
+              headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+              body: JSON.stringify({ id: rowId, data: { id: rowId, deleted: false, reviews: next } })
+            });
+            ok = up.ok;
+          }
+        }
+        // Old reviews table (older comments)
+        await fetch(`${SUPABASE_URL}/rest/v1/reviews?id=eq.${encodeURIComponent(body.id)}`, { method: "DELETE", headers });
+        return { statusCode: ok ? 200 : 500, body: JSON.stringify({ ok }) };
       }
 
       if (body.action === "save_config" && body.config) {
@@ -130,18 +189,24 @@ exports.handler = async (event) => {
       }
 
       if (body.action === "get_upload_url" && body.fileName) {
-        // Ensure public bucket exists and is set to public
-        const bRes = await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true })
-        });
-        if (!bRes.ok) {
-          await fetch(`${SUPABASE_URL}/storage/v1/bucket/${BUCKET}`, {
-            method: "PUT",
+        // Product PDFs go to the PRIVATE bucket. Videos/other media stay in the public one.
+        const isPrivate = body.private === true;
+        const uploadBucket = isPrivate ? shared.PRIVATE_BUCKET : BUCKET;
+        if (isPrivate) {
+          await shared.ensurePrivateBucket();
+        } else {
+          const bRes = await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
+            method: "POST",
             headers,
             body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true })
           });
+          if (!bRes.ok) {
+            await fetch(`${SUPABASE_URL}/storage/v1/bucket/${BUCKET}`, {
+              method: "PUT",
+              headers,
+              body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true })
+            });
+          }
         }
 
         const cleanName = String(body.fileName)
@@ -150,7 +215,7 @@ exports.handler = async (event) => {
         const objectPath = `${Date.now()}_${cleanName}`;
 
         const signRes = await fetch(
-          `${SUPABASE_URL}/storage/v1/object/upload/sign/${BUCKET}/${objectPath}`,
+          `${SUPABASE_URL}/storage/v1/object/upload/sign/${uploadBucket}/${objectPath}`,
           {
             method: "POST",
             headers,
@@ -168,12 +233,77 @@ exports.handler = async (event) => {
         const signedUrl = relUrl.startsWith("http")
           ? relUrl
           : `${SUPABASE_URL}/storage/v1${relUrl.startsWith("/") ? "" : "/"}${relUrl}`;
-        const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${objectPath}`;
+        const publicUrl = isPrivate
+          ? shared.privateRefFromKey(objectPath)
+          : `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${objectPath}`;
 
         return {
           statusCode: 200,
           body: JSON.stringify({ ok: true, signedUrl, publicUrl })
         };
+      }
+
+      if (body.action === "migrate_private") {
+        // One-time (safe to repeat): move product PDFs from the public bucket to the private one.
+        await shared.ensurePrivateBucket();
+        const store = await shared.loadStore();
+        let moved = 0;
+        const errors = [];
+
+        const moveOne = async (oldUrl) => {
+          const key = shared.parseOldPublicKey(oldUrl);
+          if (!key) return oldUrl; // external link (e.g. Google Drive) or already private
+          const cp = await fetch(`${SUPABASE_URL}/storage/v1/object/copy`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ bucketId: BUCKET, sourceKey: key, destinationBucket: shared.PRIVATE_BUCKET, destinationKey: key })
+          });
+          if (!cp.ok && cp.status !== 409) {
+            errors.push(key + ": " + (await cp.text()).slice(0, 120));
+            return oldUrl;
+          }
+          moved++;
+          return { newUrl: shared.privateRefFromKey(key), oldKey: key };
+        };
+
+        for (const [id, data] of store.planners) {
+          let changed = false;
+          const oldKeys = [];
+          const next = { ...data };
+
+          if (next.driveUrl) {
+            const r = await moveOne(next.driveUrl);
+            if (r && r.newUrl) { next.driveUrl = r.newUrl; oldKeys.push(r.oldKey); changed = true; }
+          }
+          if (Array.isArray(next.variants)) {
+            next.variants = [];
+            for (const v of data.variants) {
+              const nv = { ...v };
+              if (nv.driveUrl) {
+                const r = await moveOne(nv.driveUrl);
+                if (r && r.newUrl) { nv.driveUrl = r.newUrl; oldKeys.push(r.oldKey); changed = true; }
+              }
+              next.variants.push(nv);
+            }
+          }
+
+          if (changed) {
+            const up = await fetch(`${SUPABASE_URL}/rest/v1/planners?on_conflict=id`, {
+              method: "POST",
+              headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+              body: JSON.stringify({ id: String(id), data: next })
+            });
+            if (up.ok) {
+              // Only delete the public copy once the database points to the private one.
+              for (const k of oldKeys) {
+                await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${k.split("/").map(encodeURIComponent).join("/")}`, { method: "DELETE", headers });
+              }
+            } else {
+              errors.push(id + ": could not save new link");
+            }
+          }
+        }
+        return { statusCode: 200, body: JSON.stringify({ ok: true, moved, errors }) };
       }
 
       return { statusCode: 400, body: JSON.stringify({ ok: false, reason: "Unknown action" }) };
