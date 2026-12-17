@@ -209,10 +209,10 @@
           Plan Your 2027 With Calm &amp; Clarity.
         </h1>
         <h2 class="text-xl sm:text-2xl font-bold accent-text leading-snug" data-i18n="heroSubtitle">
-          Warm, unisex digital PDF planners &amp; study tools designed for every rhythm of your life.
+          Warm digital PDF planners &amp; study tools designed for every rhythm of your life.
         </h2>
         <p class="text-base sm:text-lg text-muted leading-relaxed" data-i18n="heroDesc">
-          Whether you map out the full year, organize your month, track your courses, or write crisp study summaries — M.Lyyn works smoothly on iPad, Android tablets, and phones. Pay easily with BaridiMob (starting from 50 DZD) or grab free editions, and open your PDF right away.
+          Whether you map out the full year, organize your month, track your courses, or write crisp study summaries — M.Lyyn works smoothly on iPad, Android tablets, and phones. Pay easily with BaridiMob or grab free editions, and open your PDF right away.
         </p>
 
         <div class="flex flex-wrap gap-3 pt-2">
@@ -259,7 +259,7 @@
         </div>
         <div>
           <h3 class="text-lg font-bold" data-i18n="feat1Title">BaridiMob RIP Payment</h3>
-          <p class="text-sm sm:text-base text-muted mt-1" data-i18n="feat1Desc">From 50 DZD — transfer to our RIP and upload your receipt.</p>
+          <p class="text-sm sm:text-base text-muted mt-1" data-i18n="feat1Desc">Transfer to our RIP and upload your receipt.</p>
         </div>
       </div>
 
@@ -296,7 +296,7 @@
         <div id="filterTabs" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- Owner Studio Bar (visible only when unlocked with PIN 0107) -->
+      <!-- Owner Studio Bar (visible only after the owner PIN is verified by the server) -->
       <div id="ownerStudioBar" class="hidden p-4 sm:p-5 rounded-2xl border-2 border-dashed border-[#5F6F52] dark:border-[#8AA178] secondary-surface space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
@@ -363,7 +363,7 @@
   <!-- Footer -->
   <footer class="mt-16 border-t py-8 px-4 sm:px-6 text-center text-sm sm:text-base text-muted space-y-2" style="border-color: var(--border);">
     <p class="font-hand text-2xl font-bold text-[var(--text-primary)]">M.Lyyn</p>
-    <p data-i18n="footerText">© 2027 M.Lyyn Digital Studio • Unisex Digital Planners &amp; Study Tools.</p>
+    <p data-i18n="footerText">© 2027 M.Lyyn Digital Studio • Digital Planners &amp; Study Tools.</p>
     <button id="footerOwnerBtn" type="button" class="text-xs opacity-60 hover:opacity-100 underline transition">Owner Access</button>
   </footer>
 
@@ -378,7 +378,7 @@
       </div>
       <p class="text-sm text-muted" data-i18n="ownerPinDesc">Enter your private Owner PIN to manage products, notes, promos, sections, and videos.</p>
       <form id="ownerPinForm" class="space-y-3">
-        <input id="ownerPinInput" type="password" inputmode="numeric" required class="w-full px-4 py-3 rounded-xl border card-surface text-base tracking-widest" placeholder="••••" />
+        <input id="ownerPinInput" type="password" autocomplete="off" required class="w-full px-4 py-3 rounded-xl border card-surface text-base tracking-widest" placeholder="••••" />
         <button type="submit" class="w-full py-3 rounded-xl accent-bg font-bold text-base" data-i18n="unlockBtn">Unlock Owner Mode</button>
       </form>
     </div>
@@ -460,7 +460,7 @@
             <select id="newPlannerCat" class="w-full px-3 py-2.5 rounded-xl border card-surface text-sm font-bold"></select>
           </div>
           <div>
-            <label class="block text-xs font-bold mb-1">Price (DZD — 0 for Free, 50+ BaridiMob)</label>
+            <label class="block text-xs font-bold mb-1">Price (DZD — 0 for Free)</label>
             <input id="newPlannerPrice" type="number" min="0" step="10" required value="1500" class="w-full px-3 py-2.5 rounded-xl border card-surface text-sm font-bold" />
           </div>
           <div>
@@ -531,7 +531,7 @@
 
         <!-- Main Card Cover Image -->
         <div class="p-3.5 rounded-2xl secondary-surface border space-y-2">
-          <label class="block text-xs font-bold">Main Card Cover Image (optional — A4 portrait or landscape)</label>
+          <label class="block text-xs font-bold">Main Card Cover Image (optional — any size)</label>
           <input id="newCoverImgInput" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-[#EDE2D5] dark:file:bg-[#362C26] cursor-pointer" />
         </div>
 
@@ -951,13 +951,13 @@
         signIn: "Sign In",
         launchBadge: "Launching January 1, 2027",
         heroTitle: "Plan Your 2027 With Calm & Clarity.",
-        heroSubtitle: "Warm, unisex digital PDF planners & study tools designed for every rhythm of your life.",
-        heroDesc: "Whether you map out the full year, organize your month, track your courses, or write crisp study summaries — M.Lyyn works smoothly on iPad, Android tablets, and phones. Pay easily with BaridiMob (starting from 50 DZD) or grab free editions, and open your PDF right away.",
+        heroSubtitle: "Warm digital PDF planners & study tools designed for every rhythm of your life.",
+        heroDesc: "Whether you map out the full year, organize your month, track your courses, or write crisp study summaries — M.Lyyn works smoothly on iPad, Android tablets, and phones. Pay easily with BaridiMob or grab free editions, and open your PDF right away.",
         browseBtn: "Explore Collection",
         homeNoteHeading: "Studio Note",
         promoOfferTag: "Special Offer",
         feat1Title: "BaridiMob RIP Payment",
-        feat1Desc: "From 50 DZD — transfer to our RIP and upload your receipt.",
+        feat1Desc: "Transfer to our RIP and upload your receipt.",
         feat2Title: "Automatic PDF Opening",
         feat2Desc: "Your PDF opens and downloads automatically right after verification.",
         feat3Title: "Protected Samples",
@@ -970,7 +970,7 @@
         freeLabel: "FREE",
         feedbackBtn: "Feedback",
         chooseModel: "Choose Color / Model:",
-        footerText: "© 2027 M.Lyyn Digital Studio • Unisex Digital Planners & Study Tools.",
+        footerText: "© 2027 M.Lyyn Digital Studio • Digital Planners & Study Tools.",
         protectedNotice: "Protected Preview • Watermarked & Auto-Blur Enabled",
         blurTitle: "Preview Hidden for Protection",
         blurDesc: "Click anywhere here to resume viewing the sample.",
@@ -1034,12 +1034,12 @@
         launchBadge: "الإطلاق 1 جانفي 2027",
         heroTitle: "خطّط لعام 2027 بهدوء ووضوح.",
         heroSubtitle: "مخططات رقمية دافئة وأدوات دراسة بصيغة PDF تناسب كل تفاصيل يومك.",
-        heroDesc: "سواء كنت تخطط للسنة كاملة، تنظم شهرك، تتابع دوراتك، أو تكتب ملخصاتك — ملفات M.Lyyn تعمل بسلاسة على الآيباد والأجهزة اللوحية والهواتف. ادفع بسهولة عبر بريدي موب (ابتداءً من 50 دج) أو احصل على الإصدارات المجانية وافتح ملفك فوراً.",
+        heroDesc: "سواء كنت تخطط للسنة كاملة، تنظم شهرك، تتابع دوراتك، أو تكتب ملخصاتك — ملفات M.Lyyn تعمل بسلاسة على الآيباد والأجهزة اللوحية والهواتف. ادفع بسهولة عبر بريدي موب أو احصل على الإصدارات المجانية وافتح ملفك فوراً.",
         browseBtn: "تصفح المجموعة",
         homeNoteHeading: "ملاحظة الاستوديو",
         promoOfferTag: "عرض خاص",
         feat1Title: "الدفع عبر بريدي موب",
-        feat1Desc: "ابتداءً من 50 دج — حوّل إلى حساب RIP وارفع لقطة الوصل.",
+        feat1Desc: "حوّل إلى حساب RIP وارفع لقطة الوصل.",
         feat2Title: "فتح تلقائي لملف PDF",
         feat2Desc: "يُفتح ملف PDF ويتم تحميله تلقائياً فور تأكيد الوصل.",
         feat3Title: "معاينات محمية",
@@ -1234,11 +1234,11 @@
     const defaultReviews = {
       yearly: [{ id: "r1", author: "Amine B.", rating: 5, text: "Super clean layout on my iPad! Love the warm beige tones." }],
       monthly: [{ id: "r2", author: "Yasmine K.", rating: 5, text: "Easy to pay with BaridiMob and got my PDF right away." }],
-      weekly: [{ id: "r3", author: "Karim M.", rating: 5, text: "Finally a unisex digital planner that isn't overly cluttered." }],
+      weekly: [{ id: "r3", author: "Karim M.", rating: 5, text: "Finally a digital planner that isn't overly cluttered." }],
       daily: [{ id: "r4", author: "Lina S.", rating: 4, text: "The daily hourly blocks keep my study sessions organized." }]
     };
 
-    const OWNER_PIN = "0107";
+    let OWNER_PIN = ""; // never stored in code: typed by the owner, checked by the server
 
     let state = {
       lang: localStorage.getItem("mlyyn_lang") || "en",
@@ -1246,10 +1246,10 @@
       view: "store",
       filter: "all",
       user: JSON.parse(localStorage.getItem("mlyyn_user") || "null"),
-      cart: JSON.parse(localStorage.getItem("mlyyn_cart") || "[]"),
+      cart: (JSON.parse(localStorage.getItem("mlyyn_cart") || "[]") || []).filter((it) => it && it.kind),
       reviews: JSON.parse(localStorage.getItem("mlyyn_reviews") || JSON.stringify(defaultReviews)),
       ownerMode: false,
-      baridiRip: localStorage.getItem("mlyyn_rip") || "00799999004395164587",
+      baridiRip: "00799999004395164587",
       activeSamplePlannerId: null,
       activeSampleIndex: 0,
       activeReviewPlannerId: null,
@@ -1440,7 +1440,7 @@
     // ---------- Live Store Sync (Supabase via store-api) ----------
     async function loadLiveStore() {
       try {
-        const res = await fetch("/.netlify/functions/store-api");
+        const res = await fetch("/.netlify/functions/store-api", OWNER_PIN ? { headers: { "x-owner-pin": OWNER_PIN } } : undefined);
         if (!res.ok) return;
         const data = await res.json();
         if (!data.ok) return;
@@ -1487,6 +1487,12 @@
           videosList = data.videos;
         }
 
+        if (data.config && /^\d{20}$/.test(String(data.config.rip || ""))) {
+          state.baridiRip = String(data.config.rip);
+          document.getElementById("ripDisplay").textContent = state.baridiRip;
+          document.getElementById("ownerRipInput").value = state.baridiRip;
+        }
+
         renderHomeNote();
         renderActivePromosBanner();
         renderFilterTabs();
@@ -1510,13 +1516,13 @@
       }
     }
 
-    async function uploadFileToStorage(file, statusEl) {
+    async function uploadFileToStorage(file, statusEl, isPrivate = false) {
       if (statusEl) {
         statusEl.textContent = state.lang === "ar" ? "جاري رفع الملف..." : "Uploading file...";
         statusEl.classList.remove("hidden");
       }
       try {
-        const signRes = await ownerApiCall({ action: "get_upload_url", fileName: file.name });
+        const signRes = await ownerApiCall({ action: "get_upload_url", fileName: file.name, private: isPrivate });
         if (signRes && signRes.ok && signRes.signedUrl) {
           const putRes = await fetch(signRes.signedUrl, {
             method: "PUT",
@@ -1527,7 +1533,7 @@
             body: file
           });
           if (putRes.ok) {
-            if (statusEl) statusEl.textContent = state.lang === "ar" ? "تم الرفع بنجاح وإنشاء الرابط العام ✓" : "Uploaded & public link generated ✓";
+            if (statusEl) statusEl.textContent = state.lang === "ar" ? "تم الرفع بنجاح وإنشاء الرابط العام ✓" : (isPrivate ? "Uploaded to private storage ✓" : "Uploaded & public link generated ✓");
             return signRes.publicUrl;
           } else {
             const errTxt = await putRes.text();
@@ -1691,8 +1697,8 @@
         return `
           <article class="rounded-3xl border card-surface shadow-sm overflow-hidden flex flex-col transition hover:shadow-lg">
             <div class="relative p-3 pb-0">
-              <div data-action="detail" data-id="${p.id}" class="w-full h-64 sm:h-72 rounded-2xl secondary-surface border flex items-center justify-center p-2 cursor-pointer overflow-hidden group">
-                <img src="${displayImg}" alt="${escapeHtml(p.title[state.lang] || p.title.en)}" class="w-auto h-auto max-w-full max-h-full object-contain rounded-xl transition group-hover:scale-[1.02]" />
+              <div data-action="detail" data-id="${p.id}" class="w-full min-h-[10rem] rounded-2xl secondary-surface border flex items-center justify-center p-2 cursor-pointer overflow-hidden group">
+                <img src="${displayImg}" alt="${escapeHtml(p.title[state.lang] || p.title.en)}" class="w-full h-auto max-h-[34rem] object-contain rounded-xl transition group-hover:scale-[1.02]" />
               </div>
               ${badgeHtml}
               <div class="absolute top-5 ${state.lang === "ar" ? "left-5" : "right-5"}">
@@ -1755,7 +1761,7 @@
       if (ytMatch) {
         return `<iframe class="w-full h-60 sm:h-72 rounded-2xl border" src="https://www.youtube.com/embed/${ytMatch[1]}" allowfullscreen></iframe>`;
       }
-      return `<video controls playsinline class="w-full max-h-80 rounded-2xl bg-black"><source src="${escapeHtml(url)}" /></video>`;
+      return `<video controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsinline oncontextmenu="return false" class="w-full max-h-80 rounded-2xl bg-black"><source src="${escapeHtml(url)}" /></video>`;
     }
 
     function renderVideos() {
@@ -1960,15 +1966,13 @@
         const qtyNeeded = Number(p.multiModelQty) || 2;
         const bundlePrice = Number(p.multiModelPrice);
         const pickedNames = variants.slice(0, qtyNeeded).map((v) => (v.name && (v.name[state.lang] || v.name.en)) || "").join(" + ");
-        const bundleLinks = variants.slice(0, qtyNeeded).map((v) => v.driveUrl || p.driveUrl || "").filter(Boolean);
         state.cart.push({
           cartKey: `${p.id}_bundle_${Date.now()}`,
           id: p.id,
           title: `${p.title[state.lang] || p.title.en} (${qtyNeeded} Models: ${pickedNames})`,
+          kind: "multi",
           unitPrice: bundlePrice,
-          qty: 1,
-          driveUrl: bundleLinks[0] || p.driveUrl || "",
-          extraUrls: bundleLinks
+          qty: 1
         });
         saveCart();
         showToast(state.lang === "ar" ? "تمت إضافة باقة النماذج للسلة!" : "Multi-model bundle added to cart!");
@@ -1977,13 +1981,12 @@
 
       const unitPrice = getEffectiveUnitPrice(p);
       const variantLabel = variant ? ` (${(variant.name && (variant.name[state.lang] || variant.name.en)) || "Model"})` : "";
-      const fileUrl = (variant && variant.driveUrl) ? variant.driveUrl : (p.driveUrl || "");
+      const hasFile = !!((variant && (variant.hasFile || variant.driveUrl)) || p.hasFile || p.driveUrl);
       const cartKey = `${p.id}_${variant ? vIdx : "base"}`;
 
       // If free (0 DZD), immediately unlock & open PDF without needing cart!
-      if (unitPrice === 0 && fileUrl) {
-        openUrlAutomatically(fileUrl);
-        showToast(state.lang === "ar" ? "جاري فتح الملف المجاني..." : "Opening your free PDF!");
+      if (unitPrice === 0 && hasFile) {
+        claimFreeFile({ kind: "item", id: p.id, variantIdx: variant ? vIdx : null });
         return;
       }
 
@@ -1995,9 +1998,10 @@
           cartKey,
           id: p.id,
           title: (p.title[state.lang] || p.title.en) + variantLabel,
+          kind: "item",
+          variantIdx: variant ? vIdx : null,
           unitPrice,
-          qty: 1,
-          driveUrl: fileUrl
+          qty: 1
         });
       }
       saveCart();
@@ -2055,8 +2059,37 @@
       return { subtotal, discount, finalTotal, reason: discountReasons.join(" + ") };
     }
 
+    // Free files are delivered by the server too (it signs the private link).
+    async function claimFreeFile(descriptor) {
+      showToast(state.lang === "ar" ? "جاري فتح الملف المجاني..." : "Opening your free PDF!");
+      try {
+        const res = await fetch("/.netlify/functions/verify-receipt", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cart: [{ ...descriptor, qty: 1 }] })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.reason || "Could not open the file.");
+        const url = data.links && data.links[0] && data.links[0].urls && data.links[0].urls[0];
+        if (!url) throw new Error(state.lang === "ar" ? "لا يوجد ملف لهذا المنتج بعد." : "No file is attached to this product yet.");
+        openUrlAutomatically(url);
+      } catch (err) {
+        showToast(err.message || "Could not open the file.");
+      }
+    }
+
     function openUrlAutomatically(url) {
       if (!url) return;
+      if (url.includes("/storage/v1/object/sign/")) {
+        // Our own files: the server marks them as "attachment", so they download directly without opening a blank tab.
+        const d = document.createElement("a");
+        d.href = url;
+        d.download = "";
+        document.body.appendChild(d);
+        d.click();
+        d.remove();
+        return;
+      }
       try { window.open(url, "_blank", "noopener"); } catch (e) {}
       const a = document.createElement("a");
       a.href = url;
@@ -2165,28 +2198,56 @@
       document.getElementById("ownerPinModal").classList.add("hidden");
     });
 
-    document.getElementById("ownerPinForm").addEventListener("submit", (e) => {
+    document.getElementById("ownerPinForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (document.getElementById("ownerPinInput").value.trim() === OWNER_PIN) {
+      const typedPin = document.getElementById("ownerPinInput").value.trim();
+      let pinOk = false;
+      try {
+        const chk = await fetch("/.netlify/functions/store-api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "check_pin", pin: typedPin })
+        });
+        pinOk = chk.ok;
+      } catch (err) {}
+      if (pinOk) {
+        OWNER_PIN = typedPin;
         state.ownerMode = true;
         document.getElementById("ownerPinModal").classList.add("hidden");
         syncOwnerBar();
         showToast(state.lang === "ar" ? "تم تفعيل وضع المالك" : "Owner Mode unlocked");
+        ownerApiCall({ action: "migrate_private" }).then((r) => {
+          if (r && r.ok && r.moved) {
+            showToast(state.lang === "ar" ? `تم نقل ${r.moved} ملف إلى التخزين الخاص ✓` : `${r.moved} file(s) moved to private storage ✓`);
+          }
+          loadLiveStore();
+        });
       } else {
         showToast(state.lang === "ar" ? "رمز PIN غير صحيح" : "Incorrect PIN");
       }
     });
 
-    document.getElementById("saveRipBtn").addEventListener("click", () => {
-      const val = document.getElementById("ownerRipInput").value.trim();
-      if (!val) return;
+    document.getElementById("saveRipBtn").addEventListener("click", async () => {
+      const val = document.getElementById("ownerRipInput").value.replace(/\s+/g, "");
+      if (!/^\d{20}$/.test(val)) {
+        showToast(state.lang === "ar" ? "رقم RIP يجب أن يتكون من 20 رقماً" : "RIP must be exactly 20 digits");
+        return;
+      }
+      siteConfig.rip = val;
+      const r = await ownerApiCall({ action: "save_config", config: siteConfig });
+      if (!r || !r.ok) {
+        showToast(state.lang === "ar" ? "تعذر حفظ RIP على الموقع" : "Could not save RIP online");
+        return;
+      }
       state.baridiRip = val;
-      localStorage.setItem("mlyyn_rip", val);
-      showToast(state.lang === "ar" ? "تم حفظ رقم RIP!" : "BaridiMob RIP updated!");
+      document.getElementById("ripDisplay").textContent = val;
+      showToast(state.lang === "ar" ? "تم حفظ رقم RIP لكل الزوار!" : "RIP saved for all visitors!");
     });
 
     document.getElementById("lockOwnerBtn").addEventListener("click", () => {
       state.ownerMode = false;
+      OWNER_PIN = "";
+      loadLiveStore();
       syncOwnerBar();
       showToast(state.lang === "ar" ? "تم قفل وضع المالك" : "Owner Mode locked");
     });
@@ -2624,7 +2685,7 @@
     document.getElementById("newProductFileUpload").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const url = await uploadFileToStorage(file, document.getElementById("mainFileUploadStatus"));
+      const url = await uploadFileToStorage(file, document.getElementById("mainFileUploadStatus"), true);
       if (url) document.getElementById("newDriveLink").value = url;
     });
 
@@ -2701,7 +2762,7 @@
       const fileIn = e.target.closest("[data-var-file]");
       if (fileIn && fileIn.files[0]) {
         const idx = Number(fileIn.getAttribute("data-var-file"));
-        const vUrl = await uploadFileToStorage(fileIn.files[0], document.getElementById("mainFileUploadStatus"));
+        const vUrl = await uploadFileToStorage(fileIn.files[0], document.getElementById("mainFileUploadStatus"), true);
         if (vUrl) builderVariants[idx].driveUrl = vUrl;
         renderVariantBuilder();
         return;
@@ -3027,16 +3088,15 @@
           if (!bundleItems.length) return;
           const paidSum = bundleItems.reduce((s, bi) => s + (bi.isFree ? 0 : (Number(bi.product.price) || 0)), 0);
           const totalPrice = (pr.totalPrice !== undefined && pr.totalPrice !== null && pr.totalPrice !== "") ? Number(pr.totalPrice) : paidSum;
-          const allUrls = bundleItems.map((bi) => bi.product.driveUrl || "").filter(Boolean);
           const names = bundleItems.map((bi) => `${bi.product.title[state.lang] || bi.product.title.en}${bi.isFree ? " (FREE)" : ""}`).join(" + ");
           state.cart.push({
             cartKey: `bundle_${pr.id}_${Date.now()}`,
             id: pr.id,
             title: `${(pr.title && (pr.title[state.lang] || pr.title.en)) || "Bundle"}: ${names}`,
+            kind: "promo",
+            promoId: pr.id,
             unitPrice: totalPrice,
-            qty: 1,
-            driveUrl: allUrls[0] || "",
-            extraUrls: allUrls
+            qty: 1
           });
           saveCart();
           showToast(state.lang === "ar" ? "تمت إضافة العرض إلى السلة!" : "Bundle offer added to cart!");
@@ -3117,16 +3177,23 @@
       const newRev = { id: "r_" + Date.now(), planner_id: state.activeReviewPlannerId, author, rating, text };
       state.reviews[state.activeReviewPlannerId].unshift(newRev);
       saveReviews();
+      let saved = false;
+      let saveErr = "";
       try {
-        await fetch("/.netlify/functions/store-api", {
+        const rr = await fetch("/.netlify/functions/store-api", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "add_review", review: newRev })
         });
-      } catch (err) {}
+        const rd = await rr.json().catch(() => ({}));
+        saved = rr.ok && rd.ok;
+        saveErr = rd.reason || "";
+      } catch (err) { saveErr = "network"; }
       document.getElementById("reviewText").value = "";
       renderReviewsList();
-      showToast(state.lang === "ar" ? "شكراً على تقييمك!" : "Feedback posted!");
+      showToast(saved
+        ? (state.lang === "ar" ? "شكراً على تقييمك!" : "Feedback posted!")
+        : (state.lang === "ar" ? "تعذر حفظ التقييم على الموقع: " : "Feedback could not be saved online: ") + saveErr);
     });
 
     document.getElementById("reviewsList").addEventListener("click", async (e) => {
@@ -3135,7 +3202,7 @@
       const rid = del.getAttribute("data-del-review");
       state.reviews[state.activeReviewPlannerId] = (state.reviews[state.activeReviewPlannerId] || []).filter((r) => r.id !== rid);
       saveReviews();
-      await ownerApiCall({ action: "delete_review", id: rid });
+      await ownerApiCall({ action: "delete_review", id: rid, planner_id: state.activeReviewPlannerId });
       renderReviewsList();
       showToast(state.lang === "ar" ? "تم حذف التعليق" : "Comment deleted");
     });
@@ -3214,11 +3281,11 @@
       reader.readAsDataURL(file);
     });
 
-    function showUnlockedDownloads(itemsSnapshot, emailVal, customMessage) {
+    function showUnlockedDownloads(serverLinks, emailVal, customMessage) {
       const linksWrap = document.getElementById("orderDownloadLinks");
       const allLinks = [];
-      itemsSnapshot.forEach((it) => {
-        const urls = (it.extraUrls && it.extraUrls.length) ? it.extraUrls : (it.driveUrl ? [it.driveUrl] : []);
+      (serverLinks || []).forEach((it) => {
+        const urls = it.urls || [];
         urls.forEach((u, uIdx) => {
           allLinks.push({
             label: urls.length > 1 ? `${it.title} (#${uIdx + 1})` : it.title,
@@ -3254,16 +3321,9 @@
       const email = document.getElementById("checkoutEmail").value.trim();
       const itemsSnapshot = state.cart.map((it) => ({ ...it }));
 
-      if (finalTotal === 0) {
-        showUnlockedDownloads(
-          itemsSnapshot,
-          email,
-          state.lang === "ar" ? "تم فتح ملفاتك المجانية تلقائياً أدناه." : "Your free files are unlocked and opening automatically below."
-        );
-        return;
-      }
+      const isFreeOrder = finalTotal === 0;
 
-      if (!receiptBase64) {
+      if (!isFreeOrder && !receiptBase64) {
         showToast(state.lang === "ar" ? "يرجى رفع صورة وصل بريدي موب" : "Please upload your BaridiMob receipt screenshot.");
         return;
       }
@@ -3272,7 +3332,7 @@
       const scanner = document.getElementById("scannerBox");
       btn.disabled = true;
       btn.classList.add("opacity-60");
-      scanner.classList.remove("hidden");
+      if (!isFreeOrder) scanner.classList.remove("hidden");
       ["chk1", "chk2", "chk3", "chk4"].forEach((id) => {
         document.getElementById(id).firstChild.textContent = "⏳ ";
       });
@@ -3282,12 +3342,10 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            imageBase64: receiptBase64,
+            cart: itemsSnapshot.map((it) => ({ kind: it.kind, id: it.id, variantIdx: it.variantIdx, promoId: it.promoId, qty: it.qty })),
+            imageBase64: isFreeOrder ? "" : receiptBase64,
             mimeType: receiptMime,
-            expectedAmount: finalTotal,
-            expectedRip: state.baridiRip,
-            email,
-            items: itemsSnapshot
+            email
           })
         });
 
@@ -3301,9 +3359,11 @@
         });
 
         showUnlockedDownloads(
-          itemsSnapshot,
+          data.links,
           email,
-          state.lang === "ar"
+          isFreeOrder
+            ? (state.lang === "ar" ? "تم فتح ملفاتك المجانية تلقائياً أدناه." : "Your free files are unlocked below.")
+            : state.lang === "ar"
             ? (email ? `تم التحقق بنجاح! تم فتح ملف PDF تلقائياً وإرسال نسخة إلى ${email}.` : "تم التحقق بنجاح! تم فتح ملف PDF تلقائياً أدناه.")
             : (email ? `Verified! Your PDF opened automatically and a backup link was sent to ${email}.` : "Verified! Your PDF opened automatically below.")
         );
