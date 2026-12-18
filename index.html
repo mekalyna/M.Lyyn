@@ -4,6 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>M.Lyyn — 2027 Digital Planners &amp; Study Tools</title>
+  <meta name="description" content="Warm digital PDF planners &amp; study tools for 2027 — pay with BaridiMob and download instantly. | مخططات رقمية وأدوات دراسة 2027 — ادفع عبر بريدي موب وحمّل ملفك مباشرة." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="M.Lyyn Planners" />
+  <meta property="og:title" content="M.Lyyn — 2027 Digital Planners &amp; Study Tools" />
+  <meta property="og:description" content="Warm digital PDF planners &amp; study tools for 2027. Pay with BaridiMob, download instantly. | مخططات رقمية 2027 — ادفع عبر بريدي موب وحمّل مباشرة." />
+  <meta property="og:url" content="__SITE_URL__/" />
+  <meta property="og:image" content="__SITE_URL__/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="M.Lyyn — 2027 Digital Planners &amp; Study Tools" />
+  <meta name="twitter:description" content="Warm digital PDF planners &amp; study tools for 2027. Pay with BaridiMob, download instantly." />
+  <meta name="twitter:image" content="__SITE_URL__/og-image.jpg" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -284,6 +297,32 @@
       </div>
     </section>
 
+    <!-- How To Buy -->
+    <section id="howToBuy" class="rounded-3xl border p-5 sm:p-7 card-surface space-y-5">
+      <div>
+        <h2 class="font-hand text-3xl sm:text-4xl font-bold" data-i18n="howTitle">How to buy</h2>
+        <p class="text-sm sm:text-base text-muted mt-1" data-i18n="howSubtitle">4 simple steps — it takes about 2 minutes.</p>
+      </div>
+      <ol class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <li class="flex items-start gap-3 p-4 rounded-2xl secondary-surface border">
+          <span class="w-9 h-9 shrink-0 rounded-full accent-bg font-extrabold flex items-center justify-center">1</span>
+          <p class="text-sm sm:text-base font-bold leading-snug pt-1" data-i18n="how1">Choose your product and add it to the cart.</p>
+        </li>
+        <li class="flex items-start gap-3 p-4 rounded-2xl secondary-surface border">
+          <span class="w-9 h-9 shrink-0 rounded-full accent-bg font-extrabold flex items-center justify-center">2</span>
+          <p class="text-sm sm:text-base font-bold leading-snug pt-1" data-i18n="how2">Transfer the amount via BaridiMob to our RIP.</p>
+        </li>
+        <li class="flex items-start gap-3 p-4 rounded-2xl secondary-surface border">
+          <span class="w-9 h-9 shrink-0 rounded-full accent-bg font-extrabold flex items-center justify-center">3</span>
+          <p class="text-sm sm:text-base font-bold leading-snug pt-1" data-i18n="how3">Upload a screenshot of your receipt.</p>
+        </li>
+        <li class="flex items-start gap-3 p-4 rounded-2xl secondary-surface border">
+          <span class="w-9 h-9 shrink-0 rounded-full accent-bg font-extrabold flex items-center justify-center">4</span>
+          <p class="text-sm sm:text-base font-bold leading-snug pt-1" data-i18n="how4">Your file downloads instantly.</p>
+        </li>
+      </ol>
+    </section>
+
     <!-- Catalog Section -->
     <section id="catalog" class="space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -364,6 +403,15 @@
   <footer class="mt-16 border-t py-8 px-4 sm:px-6 text-center text-sm sm:text-base text-muted space-y-2" style="border-color: var(--border);">
     <p class="font-hand text-2xl font-bold text-[var(--text-primary)]">M.Lyyn</p>
     <p data-i18n="footerText">© 2027 M.Lyyn Digital Studio • Digital Planners &amp; Study Tools.</p>
+    <div id="refundPolicy" class="max-w-2xl mx-auto rounded-2xl border card-surface p-4 sm:p-5 text-start space-y-1.5">
+      <h3 class="font-bold text-[var(--text-primary)]" data-i18n="refundTitle">Refund Policy</h3>
+      <p class="text-sm leading-relaxed" data-i18n="refundText">All products are digital files, so we do not refund after the file has been downloaded — unless the file is damaged or is not the file you ordered. If that happens, message us on Instagram and we will sort it out.</p>
+    </div>
+    <a href="https://www.instagram.com/m.lyyn_planners" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border card-surface font-bold text-sm hover:opacity-85 transition">
+      <i data-lucide="instagram" class="w-4 h-4 accent-text"></i>
+      <span><span data-i18n="contactIg">Contact us on Instagram</span> · @m.lyyn_planners</span>
+    </a>
+    <div></div>
     <button id="footerOwnerBtn" type="button" class="text-xs opacity-60 hover:opacity-100 underline transition">Owner Access</button>
   </footer>
 
@@ -518,12 +566,12 @@
 
         <!-- Product PDF File Upload OR Public Link -->
         <div class="p-3.5 rounded-2xl secondary-surface border space-y-2">
-          <label class="block text-xs font-bold">Product PDF / File (Upload to generate public link, or paste link)</label>
+          <label class="block text-xs font-bold">Product PDF / File (any type, up to 1 GB+ — upload, or paste a link)</label>
           <div class="flex flex-wrap gap-2 items-center">
             <input id="newDriveLink" type="url" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border card-surface text-sm" placeholder="Public file link (auto-filled when you upload)" />
             <label class="px-3 py-2 rounded-xl bg-[#5F6F52] text-white text-xs font-bold cursor-pointer hover:opacity-90">
               <span>Upload PDF / File</span>
-              <input id="newProductFileUpload" type="file" accept=".pdf,.zip,.png,.jpg,.jpeg,application/pdf" class="hidden" />
+              <input id="newProductFileUpload" type="file" class="hidden" />
             </label>
           </div>
           <p id="mainFileUploadStatus" class="text-xs text-muted hidden"></p>
@@ -1024,7 +1072,16 @@
         videosTitle: "Explanation Videos",
         videosSubtitle: "Step-by-step video guides on how to use your planners, course trackers, and study papers.",
         backToStore: "Back to Store",
-        addVideoBtn: "Add Explanation Video"
+        addVideoBtn: "Add Explanation Video",
+        howTitle: "How to buy",
+        howSubtitle: "4 simple steps — it takes about 2 minutes.",
+        how1: "Choose your product and add it to the cart.",
+        how2: "Transfer the amount via BaridiMob to our RIP.",
+        how3: "Upload a screenshot of your receipt.",
+        how4: "Your file downloads instantly.",
+        refundTitle: "Refund Policy",
+        refundText: "All products are digital files, so we do not refund after the file has been downloaded — unless the file is damaged or is not the file you ordered. If that happens, message us on Instagram and we will sort it out.",
+        contactIg: "Contact us on Instagram"
       },
       ar: {
         brandTag: "مخططات 2027",
@@ -1106,7 +1163,16 @@
         videosTitle: "فيديوهات الشرح",
         videosSubtitle: "فيديوهات توضيحية لطريقة استخدام المخططات ومتتبع الدورات وأوراق الملخصات.",
         backToStore: "العودة للمتجر",
-        addVideoBtn: "إضافة فيديو شرح"
+        addVideoBtn: "إضافة فيديو شرح",
+        howTitle: "كيف أشتري؟",
+        howSubtitle: "4 خطوات بسيطة — تستغرق دقيقتين تقريباً.",
+        how1: "اختر المنتج وأضفه إلى السلة.",
+        how2: "حوّل المبلغ عبر بريدي موب إلى حساب الـ RIP.",
+        how3: "ارفع صورة الوصل.",
+        how4: "يتم تحميل الملف مباشرة.",
+        refundTitle: "سياسة الاسترجاع",
+        refundText: "جميع المنتجات ملفات رقمية، لذلك لا نُرجع المبلغ بعد تحميل الملف، إلا إذا كان الملف تالفاً أو مختلفاً عن الملف المطلوب. في هذه الحالة راسلنا عبر إنستغرام وسنحل المشكلة.",
+        contactIg: "تواصل معنا عبر إنستغرام"
       }
     };
 
@@ -1516,34 +1582,59 @@
       }
     }
 
+    function formatBytes(n) {
+      if (n >= 1073741824) return (n / 1073741824).toFixed(2) + " GB";
+      if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+      return Math.max(1, Math.round(n / 1024)) + " KB";
+    }
+
+    // Uploads straight from the browser to storage (never through a Netlify function), so there is
+    // no size limit in the site itself. XHR is used so big files can show a live progress bar.
+    function putFileWithProgress(url, file, onProgress) {
+      return new Promise((resolve) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", url);
+        xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+        xhr.setRequestHeader("x-upsert", "true");
+        xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded, e.total); };
+        xhr.onload = () => resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, text: xhr.responseText || "" });
+        xhr.onerror = () => resolve({ ok: false, status: 0, text: "Network error" });
+        xhr.send(file);
+      });
+    }
+
     async function uploadFileToStorage(file, statusEl, isPrivate = false) {
+      const ar = state.lang === "ar";
       if (statusEl) {
-        statusEl.textContent = state.lang === "ar" ? "جاري رفع الملف..." : "Uploading file...";
+        statusEl.textContent = (ar ? "جاري رفع الملف... " : "Uploading file... ") + formatBytes(file.size);
         statusEl.classList.remove("hidden");
       }
       try {
         const signRes = await ownerApiCall({ action: "get_upload_url", fileName: file.name, private: isPrivate });
         if (signRes && signRes.ok && signRes.signedUrl) {
-          const putRes = await fetch(signRes.signedUrl, {
-            method: "PUT",
-            headers: {
-              "Content-Type": file.type || "application/octet-stream",
-              "x-upsert": "true"
-            },
-            body: file
+          const putRes = await putFileWithProgress(signRes.signedUrl, file, (loaded, total) => {
+            if (statusEl) {
+              const pct = Math.floor((loaded / total) * 100);
+              statusEl.textContent = (ar ? "جاري الرفع: " : "Uploading: ") + pct + "% (" + formatBytes(loaded) + " / " + formatBytes(total) + ")";
+            }
           });
           if (putRes.ok) {
-            if (statusEl) statusEl.textContent = state.lang === "ar" ? "تم الرفع بنجاح وإنشاء الرابط العام ✓" : (isPrivate ? "Uploaded to private storage ✓" : "Uploaded & public link generated ✓");
+            if (statusEl) statusEl.textContent = ar ? "تم الرفع بنجاح وإنشاء الرابط العام ✓" : (isPrivate ? "Uploaded to private storage ✓" : "Uploaded & public link generated ✓");
             return signRes.publicUrl;
           } else {
-            const errTxt = await putRes.text();
-            if (statusEl) statusEl.textContent = (state.lang === "ar" ? "فشل الرفع: " : "Upload failed: ") + errTxt;
+            const tooBig = putRes.status === 413 || /exceed|too large|maximum allowed/i.test(putRes.text);
+            if (statusEl) {
+              statusEl.textContent = tooBig
+                ? (ar ? "فشل الرفع: الملف أكبر من الحد المسموح في إعدادات Supabase Storage. ارفع الحد (Global file size limit) من لوحة Supabase."
+                      : "Upload failed: the file is bigger than the limit set in Supabase Storage. Raise the Global file size limit in your Supabase dashboard.")
+                : (ar ? "فشل الرفع: " : "Upload failed: ") + putRes.text;
+            }
             return "";
           }
         }
       } catch (err) {}
       if (statusEl) {
-        statusEl.textContent = state.lang === "ar"
+        statusEl.textContent = ar
           ? "الرفع التلقائي يعمل على موقعك الحي في Netlify. هنا يمكنك لصق رابط Google Drive أو PDF للتجربة."
           : "Cloud upload runs on your live Netlify site. Here in preview, you can paste a Google Drive or PDF link to test.";
       }
@@ -2528,7 +2619,7 @@
             <input type="url" data-var-field="driveUrl" data-var-idx="${i}" value="${escapeHtml(v.driveUrl || "")}" class="flex-1 min-w-[150px] px-2.5 py-1.5 rounded-lg border card-surface text-xs" placeholder="Variant PDF link (auto-filled on upload)" />
             <label class="px-2.5 py-1.5 rounded-lg bg-[#5F6F52] text-white text-[11px] font-bold cursor-pointer">
               <span>Upload File</span>
-              <input type="file" data-var-file="${i}" accept=".pdf,.zip,.png,.jpg,.jpeg,application/pdf" class="hidden" />
+              <input type="file" data-var-file="${i}" class="hidden" />
             </label>
           </div>
           <div class="flex items-center gap-2">
