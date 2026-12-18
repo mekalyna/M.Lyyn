@@ -1,3 +1,5 @@
 [build]
   publish = "."
   functions = "netlify/functions"
+  # Fills in your real site address for the link-preview (Open Graph) tags.
+  command = "if [ -n \"$URL\" ]; then sed -i \"s|__SITE_URL__|$URL|g\" index.html; fi"
