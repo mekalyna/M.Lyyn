@@ -1,4 +1,16 @@
+const crypto = require("crypto");
 const shared = require("./lib/shared");
+
+const IMAGE_DATA_URL_RE = /^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,(.+)$/s;
+const MIN_INLINE_IMAGE_CHARS = 20000;
+const SKIP_KEYS = new Set(["driveUrl", "pdfUrl", "fileUrl"]);
+
+function extForMime(mime) {
+  if (mime === "image/png") return "png";
+  if (mime === "image/webp") return "webp";
+  if (mime === "image/gif") return "gif";
+  return "jpg";
+}
 
 // Public visitors must never receive file links. Only the owner (correct PIN header) gets them.
 function stripFileLinks(p) {
@@ -30,6 +42,127 @@ exports.handler = async (event) => {
     Authorization: `Bearer ${SUPABASE_KEY}`
   };
 
+  let bucketEnsured = false;
+  async function ensurePublicBucket() {
+    if (bucketEnsured) return;
+    bucketEnsured = true;
+    const bRes = await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true })
+    });
+    if (!bRes.ok) {
+      await fetch(`${SUPABASE_URL}/storage/v1/bucket/${BUCKET}`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true })
+      });
+    }
+  }
+
+  // Moves large inline base64 preview images to the public mlyyn-files bucket
+  // so API responses stay tiny and never hit Netlify's 6 MB payload limit.
+  // Never touches driveUrl / private PDF references.
+  async function uploadInlineImage(dataUrl) {
+    const m = IMAGE_DATA_URL_RE.exec(dataUrl);
+    if (!m) return null;
+    const mime = m[1] === "image/jpg" ? "image/jpeg" : m[1];
+    const b64 = m[2];
+    const buf = Buffer.from(b64, "base64");
+    const hash = crypto.createHash("sha1").update(buf).digest("hex").slice(0, 20);
+    const objectPath = `media/img_${hash}.${extForMime(mime)}`;
+    const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${objectPath}`;
+
+    await ensurePublicBucket();
+    const upRes = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${objectPath}`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": mime,
+        "x-upsert": "true"
+      },
+      body: buf
+    });
+    if (!upRes.ok && upRes.status !== 409) {
+      return null;
+    }
+    return publicUrl;
+  }
+
+  async function externalizeImages(value) {
+    const jobs = [];
+    const seen = new Map();
+
+    function collect(node, key) {
+      if (SKIP_KEYS.has(key)) return;
+      if (typeof node === "string") {
+        if (node.length > MIN_INLINE_IMAGE_CHARS && node.startsWith("data:image/")) {
+          if (!seen.has(node)) {
+            seen.set(node, null);
+            jobs.push(node);
+          }
+        }
+        return;
+      }
+      if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) collect(node[i], key);
+        return;
+      }
+      if (node && typeof node === "object") {
+        for (const k of Object.keys(node)) {
+          collect(node[k], k);
+        }
+      }
+    }
+
+    collect(value, "");
+    if (jobs.length === 0) return { value, changed: false };
+
+    // Upload in small parallel batches to stay fast within Netlify's timeout.
+    const BATCH = 6;
+    for (let i = 0; i < jobs.length; i += BATCH) {
+      const slice = jobs.slice(i, i + BATCH);
+      await Promise.all(
+        slice.map(async (dataUrl) => {
+          try {
+            const url = await uploadInlineImage(dataUrl);
+            if (url) seen.set(dataUrl, url);
+          } catch (_) {
+            // Keep original base64 if upload fails (no data loss).
+          }
+        })
+      );
+    }
+
+    let changed = false;
+    function replace(node, key) {
+      if (SKIP_KEYS.has(key)) return node;
+      if (typeof node === "string") {
+        const mapped = seen.get(node);
+        if (mapped) {
+          changed = true;
+          return mapped;
+        }
+        return node;
+      }
+      if (Array.isArray(node)) {
+        return node.map((item) => replace(item, key));
+      }
+      if (node && typeof node === "object") {
+        const out = {};
+        for (const k of Object.keys(node)) {
+          out[k] = replace(node[k], k);
+        }
+        return out;
+      }
+      return node;
+    }
+
+    const next = replace(value, "");
+    return { value: next, changed };
+  }
+
   try {
     if (event.httpMethod === "GET") {
       const isOwner = !!OWNER_PIN && (event.headers["x-owner-pin"] || "") === OWNER_PIN;
@@ -44,20 +177,47 @@ exports.handler = async (event) => {
       let videos = null;
       const planners = [];
       const storedReviews = [];
+      const rowsToUpdate = [];
 
       if (Array.isArray(pRows)) {
+        // First pass: move any large inline preview images to Storage on raw data
+        // (before stripFileLinks runs so driveUrl is never lost when persisting).
+        const totalChars = JSON.stringify(pRows).length;
+        const shouldExternalize = totalChars > 4000000;
+
         for (const row of pRows) {
+          let rowData = row.data;
+          if (shouldExternalize && rowData && row.id !== "__site_config__" && !String(row.id).startsWith("__reviews__")) {
+            const res = await externalizeImages(rowData);
+            if (res.changed) {
+              rowData = res.value;
+              rowsToUpdate.push({ id: String(row.id), data: rowData });
+            }
+          }
+
           if (row.id === "__site_config__") {
-            config = row.data && row.data.config ? row.data.config : null;
+            config = rowData && rowData.config ? rowData.config : null;
           } else if (row.id === "__videos__") {
-            videos = row.data && Array.isArray(row.data.videos) ? row.data.videos : [];
+            videos = rowData && Array.isArray(rowData.videos) ? rowData.videos : [];
           } else if (String(row.id).startsWith("__reviews__")) {
-            const list = row.data && Array.isArray(row.data.reviews) ? row.data.reviews : [];
+            const list = rowData && Array.isArray(rowData.reviews) ? rowData.reviews : [];
             list.forEach((r) => storedReviews.push(r));
-          } else if (row.data) {
-            planners.push(isOwner ? row.data : stripFileLinks(row.data));
+          } else if (rowData) {
+            planners.push(isOwner ? rowData : stripFileLinks(rowData));
           }
         }
+      }
+
+      if (rowsToUpdate.length > 0) {
+        await Promise.all(
+          rowsToUpdate.map((r) =>
+            fetch(`${SUPABASE_URL}/rest/v1/planners?on_conflict=id`, {
+              method: "POST",
+              headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+              body: JSON.stringify(r)
+            }).catch(() => null)
+          )
+        );
       }
 
       return {
@@ -123,7 +283,8 @@ exports.handler = async (event) => {
       }
 
       if (body.action === "save_planner" && body.planner) {
-        const p = body.planner;
+        const ext = await externalizeImages(body.planner);
+        const p = ext.value;
         const res = await fetch(`${SUPABASE_URL}/rest/v1/planners?on_conflict=id`, {
           method: "POST",
           headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
@@ -177,12 +338,13 @@ exports.handler = async (event) => {
       }
 
       if (body.action === "save_videos" && Array.isArray(body.videos)) {
+        const ext = await externalizeImages(body.videos);
         const res = await fetch(`${SUPABASE_URL}/rest/v1/planners?on_conflict=id`, {
           method: "POST",
           headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
           body: JSON.stringify({
             id: "__videos__",
-            data: { id: "__videos__", deleted: false, videos: body.videos }
+            data: { id: "__videos__", deleted: false, videos: ext.value }
           })
         });
         return { statusCode: res.ok ? 200 : 500, body: JSON.stringify({ ok: res.ok }) };
@@ -195,18 +357,7 @@ exports.handler = async (event) => {
         if (isPrivate) {
           await shared.ensurePrivateBucket();
         } else {
-          const bRes = await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true })
-          });
-          if (!bRes.ok) {
-            await fetch(`${SUPABASE_URL}/storage/v1/bucket/${BUCKET}`, {
-              method: "PUT",
-              headers,
-              body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true })
-            });
-          }
+          await ensurePublicBucket();
         }
 
         const cleanName = String(body.fileName)
