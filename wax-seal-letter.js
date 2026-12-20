@@ -454,7 +454,60 @@
           padding: 14px;
         }
       }
-    `;
+    
+      /* Standalone Wax Seal Modal (for Get Free PDF & instant opens) */
+      #mlyyn-wax-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(24, 18, 15, 0.72);
+        backdrop-filter: blur(6px);
+      }
+      #mlyyn-wax-modal-card {
+        position: relative;
+        width: 100%;
+        max-width: 720px;
+        max-height: 92vh;
+        overflow-y: auto;
+        background: #FAF6F0;
+        border: 1px solid #E5D9CC;
+        border-radius: 24px;
+        padding: 20px 18px 18px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      }
+      html.dark #mlyyn-wax-modal-card {
+        background: #241D19;
+        border-color: #3D312B;
+      }
+      #mlyyn-wax-modal-close {
+        position: sticky;
+        top: 0;
+        float: right;
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        border: 1px solid #E5D9CC;
+        background: #FFFFFF;
+        color: #2C221E;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+      }
+      html.dark #mlyyn-wax-modal-close {
+        background: #2B221E;
+        border-color: #3D312B;
+        color: #F5EFE6;
+      }
+
+`;
     document.head.appendChild(style);
   }
 
@@ -806,7 +859,72 @@
     }
   }
 
+
+  function openWaxModalForUrl(rawUrl, labelText) {
+    if (!rawUrl) return;
+    injectStyles();
+
+    const old = document.getElementById('mlyyn-wax-modal');
+    if (old) old.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'mlyyn-wax-modal';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+
+    const card = document.createElement('div');
+    card.id = 'mlyyn-wax-modal-card';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.id = 'mlyyn-wax-modal-close';
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close');
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', function () {
+      overlay.remove();
+    });
+
+    overlay.addEventListener('click', function (ev) {
+      if (ev.target === overlay) overlay.remove();
+    });
+
+    const files = [{
+      label: labelText || 'Your PDF / ملفك',
+      downloadUrl: rawUrl,
+      previewUrl: toInlinePreviewUrl(rawUrl),
+      downloadAttr: ''
+    }];
+    const ui = buildEnvelopeUI(files, 'modal|' + rawUrl);
+    ui.id = 'mlyyn-wax-seal-wrap';
+
+    card.appendChild(closeBtn);
+    card.appendChild(ui);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+
+  function installFreePdfHook() {
+    if (window.__mlyynOpenUrlHooked) return;
+    const orig = window.openUrlAutomatically;
+    if (typeof orig !== 'function') return;
+    window.__mlyynOpenUrlHooked = true;
+
+    window.openUrlAutomatically = function (url) {
+      if (!url) return;
+      // If the paid/cart checkout success box is open (or about to open),
+      // let the inline envelope inside #orderSuccessBox handle it without double popup.
+      const successBox = document.getElementById('orderSuccessBox');
+      const checkoutModal = document.getElementById('cartModal');
+      const checkoutVisible = checkoutModal && !checkoutModal.classList.contains('hidden');
+      if (checkoutVisible || (successBox && !successBox.classList.contains('hidden'))) {
+        return;
+      }
+      openWaxModalForUrl(url, 'Your Free PDF / ملفك المجاني');
+    };
+  }
+
   function init() {
+    installFreePdfHook();
     const target = document.getElementById('orderDownloadLinks') || document.getElementById('orderSuccessBox');
     if (!target) return;
     observer = new MutationObserver(function () {
